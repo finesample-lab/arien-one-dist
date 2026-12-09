@@ -93,6 +93,15 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/release"
           downloads=(release-manifest.json a-one-linux-amd64 a-one-linux-arm64 a-one-macos-arm64 arien-one.oci.tar)
+          extras=$(jq -r '[(.model_pack.file // empty), (.clients.python // empty), (.clients.typescript // empty)] | .[]' release-manifest.json)
+          if [[ -n "$extras" ]]; then
+            while IFS= read -r asset; do
+              [[ "$asset" =~ ^[A-Za-z0-9][A-Za-z0-9._-]+$ && -f "$asset" && ! -L "$asset" ]]
+              digest=$(sha256sum "$asset" | cut -d' ' -f1)
+              jq -e --arg file "$asset" --arg digest "$digest" '.artifacts[$file].sha256 == $digest' release-manifest.json > /dev/null
+              downloads+=("$asset")
+            done <<< "$extras"
+          fi
           bundles=()
           for asset in "${downloads[@]}"; do
             bundle="$asset.sigstore.json"
