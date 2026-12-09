@@ -1,0 +1,103 @@
+# Sign the exact assets staged on the approved draft and copy the OCI index by digest.
+# The distribution workflow acquires its own short-lived OIDC and registry identities.
+name: Sign staged release
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: sign-distribution-release
+  cancel-in-progress: false
+
+jobs:
+  sign:
+    if: github.repository == 'finesample-lab/arien-one-dist' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: write
+      packages: write
+      id-token: write
+    env:
+      RELEASE_TAG: v0.1.0-rc.3
+      IMAGE: ghcr.io/finesample-lab/arien-one
+      IMAGE_DIGEST: sha256:34beea2f48121ed2d7efe084dbb80888ce554b69d9556a5175d5553b42637720
+      SIGNER: https://github.com/finesample-lab/arien-one-dist/.github/workflows/sign-release.yml@refs/heads/main
+      ISSUER: https://token.actions.githubusercontent.com
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Install checksum-pinned Cosign and ORAS
+        shell: bash
+        run: |
+          tools="$RUNNER_TEMP/tools"
+          mkdir "$tools"
+          curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location --retry 2 \
+            https://github.com/sigstore/cosign/releases/download/v3.1.6/cosign-linux-amd64 -o "$tools/cosign"
+          curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location --retry 2 \
+            https://github.com/oras-project/oras/releases/download/v1.4.0/oras_1.4.0_linux_amd64.tar.gz -o "$tools/oras.tar.gz"
+          printf '%s  %s\n' 318a99ade4156a0c4113aa983b46c0a0830fa7896a096c63121ee47b610a94c6 "$tools/cosign" | sha256sum --strict -c
+          printf '%s  %s\n' d8e1dce2fd8ce996f1d901845b688eb0cf505a6082897606f053825bb47935d1 "$tools/oras.tar.gz" | sha256sum --strict -c
+          tar -xzf "$tools/oras.tar.gz" -C "$tools" oras
+          chmod 0755 "$tools/cosign" "$tools/oras"
+          printf '%s\n' "$tools" >> "$GITHUB_PATH"
+
+      - name: Verify the staged draft assets
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease --jq '.isDraft and .isPrerelease')" == true ]]
+          args=()
+          while read -r sha256 file; do
+            [[ "$sha256" =~ ^[0-9a-f]{64}$ && "$file" =~ ^[A-Za-z0-9][A-Za-z0-9._-]+$ ]]
+            args+=(--pattern "$file")
+          done < release-assets.sha256
+          assets="$RUNNER_TEMP/release"
+          mkdir "$assets"
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --dir "$assets" "${args[@]}"
+          (cd "$assets" && sha256sum --strict -c "$GITHUB_WORKSPACE/release-assets.sha256")
+          jq -e --arg tag "$RELEASE_TAG" --arg repo "$IMAGE" --arg digest "$IMAGE_DIGEST" \
+            '.tag == $tag and .image.repository == $repo and .image.digest == $digest' "$assets/release-manifest.json"
+          oras manifest fetch --oci-layout --output "$RUNNER_TEMP/local-index.json" "$assets/arien-one.oci.tar@$IMAGE_DIGEST"
+          printf '%s  %s\n' "${IMAGE_DIGEST#sha256:}" "$RUNNER_TEMP/local-index.json" | sha256sum --strict -c
+
+      - name: Copy and sign the image
+        shell: bash
+        env:
+          REGISTRY_TOKEN: ${{ github.token }}
+        run: |
+          export DOCKER_CONFIG
+          DOCKER_CONFIG="$(mktemp -d "$RUNNER_TEMP/docker.XXXXXXXX")"
+          trap 'rm -rf -- "$DOCKER_CONFIG"' EXIT
+          printf '%s\n' "$REGISTRY_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          raw="$RUNNER_TEMP/registry-index.json"
+          if oras manifest fetch --output "$raw" "$IMAGE:$RELEASE_TAG" 2>/dev/null; then
+            printf '%s  %s\n' "${IMAGE_DIGEST#sha256:}" "$raw" | sha256sum --strict -c
+          else
+            oras cp --from-oci-layout "$RUNNER_TEMP/release/arien-one.oci.tar@$IMAGE_DIGEST" "$IMAGE:$RELEASE_TAG"
+          fi
+          oras manifest fetch --output "$raw" "$IMAGE:$RELEASE_TAG"
+          cmp "$raw" "$RUNNER_TEMP/local-index.json"
+          cosign sign --yes "$IMAGE@$IMAGE_DIGEST"
+          cosign verify --certificate-identity "$SIGNER" --certificate-oidc-issuer "$ISSUER" "$IMAGE@$IMAGE_DIGEST" > /dev/null
+
+      - name: Sign and verify the release downloads
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/release"
+          downloads=(release-manifest.json a-one-linux-amd64 a-one-linux-arm64 a-one-macos-arm64 arien-one.oci.tar)
+          bundles=()
+          for asset in "${downloads[@]}"; do
+            bundle="$asset.sigstore.json"
+            cosign sign-blob --yes --bundle "$bundle" "$asset"
+            cosign verify-blob --bundle "$bundle" --certificate-identity "$SIGNER" --certificate-oidc-issuer "$ISSUER" "$asset"
+            bundles+=("$bundle")
+          done
+          gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --clobber "${bundles[@]}"
