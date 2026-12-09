@@ -1,6 +1,6 @@
 # Running Arien-One behind your agents
 
-This guide covers the usual production shape: Arien-One running as a container on your own infrastructure, with agents and applications calling it over HTTP on behalf of the people they serve. The public integration routes are described in [openapi.json](openapi.json).
+This guide covers the usual production shape: Arien-One running as a container on your own infrastructure, with agents and applications calling it over HTTP on behalf of the people they serve. The public integration interface is in [openapi.json](openapi.json).
 
 ## 1. The deployment
 
@@ -12,7 +12,7 @@ Arien-One is one container. It needs three things from its host:
 
 Put it behind your load balancer, which terminates TLS. Point the load balancer's health check at `GET /readyz`, which answers without a credential once Arien-One is ready to serve. `GET /healthz` says only that the process is up.
 
-For instant retrieval, start with about one concurrent caller per vCPU per node. With search admission enabled, a full queue returns `503` with a `Retry-After` header.
+Size it at about one vCPU per concurrent caller you expect at peak. When the admission queue is full, Arien-One answers `503` with `Retry-After` rather than letting every answer slow down.
 
 ## 2. A minimal configuration
 
@@ -42,11 +42,11 @@ id = "support-agent"
 kind = "agent"
 ```
 
-Supply bucket credentials through the deployment's AWS credential chain. Mount the identity provider's public JWKS at `/etc/arien/jwks.json` as a read-only file. Each folder, Postgres table sync or external connector has its own `[[source]]` entry and source-specific settings.
+The container's role or instance profile supplies the AWS credentials for the bucket. Folders, Postgres tables, SharePoint, SAP and your own connectors are configured the same way, each as a `[[source]]`.
 
 ## 3. Who is calling
 
-Every request carries `Authorization: Bearer <token>`. What the token is depends on who is calling.
+Every authenticated request carries `Authorization: Bearer <token>`. What the token is depends on who is calling.
 
 **A person, through your identity provider.** Your application passes on the person's access token from your identity provider. Their groups become labels such as `group:finance`, and those labels decide what they can read.
 
@@ -59,7 +59,7 @@ Authorization: Bearer <support-agent token>
 Arien-User-Statement: <signed JWT>
 ```
 
-The statement is a JWT signed with your key, issued to this agent (`agent`), naming the person (`sub`), with their `groups` or `labels`, and expiring within five minutes. Arien-One uses the person's authorized view for that request. The configured grant limits which labels the statement can supply. Mount the app signer's public JWKS at `/etc/arien/app-signer.json` when you enable statements.
+The statement is a JWT signed with your key, issued to this agent (`agent`), naming the person (`sub`), with their `groups` or `labels`, and expiring within five minutes. While it lasts, the agent reads exactly what that person may read and nothing of its own. The configuration limits what any statement can grant each agent, so a leaked signing key cannot hand out arbitrary access:
 
 ```toml
 [user_statements]
@@ -80,7 +80,6 @@ may_grant = ["group:retail", "customer:*"]
 curl -s https://arien.acme.com/v1/retrieve \
   -H "Authorization: Bearer $TOKEN" \
   -H "Arien-User-Statement: $STATEMENT" \
-  -H 'Content-Type: application/json' \
   -d '{
     "query": "why was my card declined yesterday",
     "budget": "interactive",
@@ -88,7 +87,7 @@ curl -s https://arien.acme.com/v1/retrieve \
   }'
 ```
 
-Each passage in `evidence` carries its text, its document and version, its section headings, a calibrated `score` and an `id` you can cite. Facts about the named entity arrive in `facts`, each with its source or the reason it could not be worked out. When the evidence is too weak to answer from, the response has `"abstained": true`. Treat abstention as a successful response indicating insufficient evidence.
+Each passage in `evidence` carries its text, its document and version, its section headings, a calibrated `score` and an `id` you can cite. Facts about the named entity arrive in `facts`, each with its source or the reason it could not be worked out. When the evidence is too weak to answer from, the response has `"abstained": true`. That is a successful answer, not an error, and your agent should say it doesn't know.
 
 **The budget** is how long the caller can wait. Arien-One plans the search to fit it:
 
@@ -99,14 +98,14 @@ Each passage in `evidence` carries its text, its document and version, its secti
 | `thorough` | 5 s | Multi-step questions where accuracy matters more than speed |
 | `background` | 5 min | Reports and batch work. Returns `202` with a `job` to poll |
 
-Ask for more detail with `"include": ["plan", "latency", "scores"]`. The delivery audit records the plan independently of these response options.
+Ask for more detail with `"include": ["plan", "latency", "scores"]`. The full executed plan is kept in the delivery audit either way.
 
 ## 5. When the server is busy
 
-Interactive HTTP retrieval keeps the plan for an admitted request.
+Arien-One keeps the plan for admitted non-streaming interactive HTTP requests. It handles load in two ways:
 
 - **It refuses at the door.** When its queue is full, it answers `503` with error code `busy` and a `Retry-After` header. Retry after that interval.
-- **It hands back a continuation.** An `interactive` request that cannot finish in time returns what it has so far, with `"completed": false` and a `continuation` job ID. Poll `GET /v1/jobs/{id}` with the same credential to get the finished result of the same search. Permissions are checked again when you collect it.
+- **It hands back a continuation.** An admitted non-streaming `interactive` HTTP request that cannot finish in time returns what it has so far, with `"completed": false` and a `continuation` job ID. Poll `GET /v1/jobs/{id}` with the same credential to get the finished result of the same search. Permissions are checked again when you collect it.
 
 If your caller would rather have an error than a partial result, send `"on_miss": "fail"`.
 
@@ -119,7 +118,7 @@ Facts are exact values worked out from your records at the moment of the questio
 ## 7. Checking what happened
 
 - **`POST /v1/explain`** takes the same body as retrieve and returns the plan and every permission decision without reading any data. Send it with a person's credential to see what they could reach.
-- **`GET /v1/admin/audit/why/{plan_id}`** shows a reviewer the recorded plan, policy decisions and delivery record for a request. Use the `plan_id` from the retrieve or ask response.
+- **`GET /v1/admin/audit/why/{plan_id}`** returns the recorded plan, permission decisions, and evidence references for a past request. Retrieve and ask responses carry their `plan_id`.
 - **`GET /v1/admin/audit/verify`** walks the audit chain and reports anything altered or missing.
 - **`GET /v1/admin/sources/status`** shows each source's sync lag, and `GET /v1/admin/sources/{id}/access` shows who can read what in a folder or bucket.
 
