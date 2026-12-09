@@ -4,29 +4,63 @@
 
 Arien-One gives your AI agents the right context: the passages and the facts each person should see, fast enough for a live conversation, from one program you run where you choose.
 
-A teammate asks your assistant, "Are we still within this supplier's contract limit?" A good answer needs the contract clause and the current spend that teammate should see. Arien-One can return both in one request, with the source of each.
+A customer asks your assistant, "Why was my card declined yesterday?" A good answer needs the card policy, that customer's own declines as of this minute, and nothing that belongs to anyone else. Most teams assemble that from a search index, a database query, a permission filter and a log, then do it again for the next feature. Arien-One can retrieve the policy and the caller's configured account facts in one request.
 
 ## What you get
 
 - **The right search for each question.** Arien-One decides how to look within the time you allow, from a few milliseconds to a few seconds. Nobody tunes it per feature.
-- **Documents and live facts in one answer.** The contract clause and the spend so far, each cited and tied to the version used.
-- **Each person sees only what they should.** Permissions apply inside the search, so restricted material never reaches the result. Two people can ask the same question and get two different, correct answers.
-- **Your model sees only what it should.** A caller can read a value that the hosted reply model is restricted from receiving.
-- **A record of what was known.** Every answer keeps its sources and their versions, so an authorized reviewer can see later exactly what the agent had in front of it.
+- **Documents and live facts in one answer.** The contract clause and the spend so far. The policy and the account's declines. Each one cited and tied to the source version used.
+- **Each person sees only what they should.** Permissions apply inside the search, so restricted material never reaches the result. Two people can ask the same question and get different results based on what they should see.
+- **Your model sees only what it should.** Destination policy can let a customer see their balance while withholding it from the hosted model writing the reply.
+- **A record of what was known.** The delivery audit records source versions and evidence identifiers for review.
 
-It indexes documents from folders and S3, extracts text from scans and photos, and syncs configured records from Postgres. Arien-One keeps its index on the infrastructure you choose and learns names, product codes and acronyms from your sources.
+## Works with the data you already have
+
+Arien-One connects to the systems you already run and keeps up as they change, with each system's own permissions carried across:
+
+- **Files** in folders and S3-compatible buckets, including access lists already written for Kendra, Q Business or Bedrock. Scans and photos are read alongside digital files.
+- **Databases.** Postgres is built in. A separate MySQL and MariaDB connector can stream committed changes from the binary log.
+- **Business systems.** Separate connectors for SharePoint document libraries and SAP S/4HANA or ECC rebuild access from the source. These connectors have been tested against stand-in services. Ask us about an early-access pilot.
+- **Other sources.** Connect a service that implements the connector protocol or push documents, records and events over HTTP.
+
+A connector that supports live search can search its source in place. Arien-One stores its own index and learns your organization's names, product codes and acronyms from connected sources. You choose where it runs and which configured external services can receive data.
 
 ## Measured on the reference server
 
-The measurements below used an 8-vCPU Arm64 EC2 server, a separate client, ordinary HTTP and durable audit.
+These runs used an 8-vCPU Arm64 EC2 server, ordinary HTTP from a separate client, and durable audit for every request.
 
-- An earlier candidate using keyword-only instant retrieval found the target in the top ten for all measured warm identifier lookups at eight callers over one million chunks. Its two paired p99 measurements were 11.2 ms and 10.3 ms.
-- On a separate development run with 17,335 chunks from five EnronQA mailboxes, interactive recall@10 was 89.0% at both one and eight callers. The p99 to complete context was 51.4 ms and 156.1 ms respectively.
-- The warm one-million-chunk comparison returned no passages, closest passages or facts on its 24,000 denied controls.
+- **Under 12 ms p99 for warm identifier lookups.** Over one million synthetic chunks, keyword-only instant found the target in the top ten for all 500 identifier questions in each eight-caller pass.
+- **89% recall@10 at one and eight callers.** An interactive EnronQA development run used 1,000 questions over 17,335 chunks from five mailboxes. The p99 to complete context was 51.4 ms at one caller and 156.1 ms at eight. This measured retrieval.
+- **Same-plan continuation for interactive HTTP retrieval.** Admitted requests keep their plan. When a request needs more time, the caller can poll for the completed result. This behaviour was tested separately with a forced delay.
+- **Zero passages, closest passages or facts returned across 24,000 denied controls** in the warm one-million-chunk comparison.
 
-The current instant default uses keyword search. Interactive also uses meaning search.
+The default `instant` tier uses keyword search. Its natural-language lookup recall was 24.4% and 26.0% in the two eight-caller passes of the synthetic million-chunk test. The `interactive` tier also uses meaning search.
 
-## Quickstart
+## Run it on your infrastructure
+
+Arien-One ships as one container for Linux on x86_64 and ARM64. Give it a persistent volume, the owner token from your secret store, and a configuration file naming your sources and your identity provider. Put `arien.toml` and the public JWKS files it references in `./arien-config`. See the [HTTP guide](HTTP-GUIDE.md) for the configuration. Export `ARIEN_OWNER_TOKEN` from your secret store before starting the container.
+
+```bash
+docker run -d -p 127.0.0.1:7878:7878 \
+  -e ARIEN_OWNER_TOKEN \
+  -v arien-data:/var/lib/arien \
+  --mount "type=bind,source=$PWD/arien-config,target=/etc/arien,readonly" \
+  ghcr.io/finesample-lab/arien-one:v0.1.0-rc.3
+```
+
+Your agents then call it over HTTP or MCP, on behalf of the people they serve:
+
+```bash
+curl -s https://arien.acme.com/v1/retrieve \
+  -H "Authorization: Bearer $AGENT_TOKEN" \
+  -H "Arien-User-Statement: $STATEMENT" \
+  -H 'Content-Type: application/json' \
+  -d '{"query": "why was my card declined yesterday", "entity": {"type": "account", "id": "acc_51d0"}}'
+```
+
+The [HTTP guide](HTTP-GUIDE.md) covers configuration, the three ways a caller proves who it is, time budgets, behaviour under load, facts and the audit record. The public integration routes are described in [openapi.json](openapi.json).
+
+## Try it on a laptop
 
 Download the executable for your operating system and CPU from [v0.1.0-rc.3](https://github.com/finesample-lab/arien-one-dist/releases/tag/v0.1.0-rc.3).
 
@@ -56,13 +90,13 @@ curl -fsS http://127.0.0.1:7878/v1/retrieve \
   -d '{"query":"When does the office open?","collections":["docs"]}'
 ```
 
-The response contains a passage from `office.md` and its citation ID. Use `/v1/ask` with the same request to receive a written answer with citations.
+If the server is ready and still indexing the folder, repeat the search once the file is indexed. The response contains a passage from `office.md` and its citation ID. Use `/v1/ask` with the same request to receive a written answer with citations.
 
 ### Try two readers
 
-Create a folder with an HR note and an office note. Stop the first server before starting this one, and use a separate data directory for this example.
+Stop the first server. Make a small folder with one restricted file and one open file, then serve it with a separate data directory.
 
-```sh
+```bash
 mkdir -p readers/hr readers/public
 printf '# Pay dates\n\nSalary is paid on the 25th of each month.\n' > readers/hr/payroll.md
 printf '# Office\n\nThe office opens at 8am on weekdays.\n' > readers/public/office.md
@@ -70,19 +104,20 @@ printf '# Office\n\nThe office opens at 8am on weekdays.\n' > readers/public/off
   --readers 'hr/**=group:hr' --readers 'public/**=group:everyone'
 ```
 
-In a second terminal, ask as the owner, then as Ada, a development user with the `everyone` label.
+In a second terminal, ask as the owner, then as Ada, who has the `everyone` label.
 
-```sh
+```bash
 curl -fsS http://127.0.0.1:7878/v1/ask \
   -H "Authorization: Bearer $(cat reader-data/owner.token)" \
-  -H 'Content-Type: application/json' -d '{"query":"When is salary paid?"}'
+  -H 'Content-Type: application/json' -d '{"query": "when is salary paid"}'
+
 ./a-one dev-user ada --data-dir ./reader-data --groups everyone
 curl -fsS http://127.0.0.1:7878/v1/ask \
   -H "Authorization: Bearer $(cat reader-data/dev/ada.token)" \
-  -H 'Content-Type: application/json' -d '{"query":"When is salary paid?"}'
+  -H 'Content-Type: application/json' -d '{"query": "when is salary paid"}'
 ```
 
-The owner can read the payroll note and gets its citation. Ada should receive no payroll text or citation. For an integration, use your configured identity provider or an agent credential.
+The owner can read the pay date and its citation. Ada should receive no payroll text or citation.
 
 ### Run the container
 
@@ -104,7 +139,7 @@ After `/readyz` reports ready, use the same first-search request with `Authoriza
 
 ## Who it is for
 
-Arien-One fits organizations that run their own infrastructure and give agents access to documents and records on behalf of customers, members, or staff across departments.
+Arien-One fits organizations that run their own infrastructure, keep their data in place, and are putting agents in front of many people: customers, members, staff across departments. Banking, payments, insurance and procurement are the first uses we designed for.
 
 ## Licence and notices
 
