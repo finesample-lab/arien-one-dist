@@ -1,0 +1,2633 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Arien-One",
+    "version": "1",
+    "description": "The HTTP interface of Arien-One, the context engine for company data. Builder operations return cited passages, answers and facts under the caller's permissions. Operations under /v1/admin/ are for operators. Every request carries a bearer token.",
+    "license": {
+      "name": "Arien-One Evaluation Licence",
+      "url": "https://github.com/finesample-lab/arien-one-dist/blob/main/LICENSE.md"
+    },
+    "contact": {
+      "email": "hello@finesample.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://arien.example.com",
+      "description": "Your hosted deployment"
+    },
+    {
+      "url": "http://127.0.0.1:7878",
+      "description": "A local trial"
+    }
+  ],
+  "security": [
+    {
+      "bearer": []
+    }
+  ],
+  "paths": {
+    "/healthz": {
+      "get": {
+        "operationId": "health",
+        "summary": "Whether the process is up. No credential needed.",
+        "tags": [
+          "builder"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, in the envelope every failure uses.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/readyz": {
+      "get": {
+        "operationId": "ready",
+        "summary": "Whether Arien-One is ready to serve. No credential needed.",
+        "tags": [
+          "builder"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, in the envelope every failure uses.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/v1/openapi.json": {
+      "get": {
+        "operationId": "contract",
+        "summary": "This description of the interface. No credential needed.",
+        "tags": [
+          "builder"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, in the envelope every failure uses.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/mcp": {
+      "post": {
+        "operationId": "mcp",
+        "summary": "The same operations as MCP tools, as JSON-RPC 2.0.",
+        "tags": [
+          "builder"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, in the envelope every failure uses.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/retrieve": {
+      "post": {
+        "operationId": "retrieve",
+        "summary": "Ranked, cited passages the caller may read.",
+        "tags": [
+          "builder"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetrieveResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, in the envelope every failure uses.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QueryRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/ask": {
+      "post": {
+        "operationId": "ask",
+        "summary": "An answer written from the evidence, with citations, or an abstention.",
+        "tags": [
+          "builder"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AskResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, in the envelope every failure uses.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QueryRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/explain": {
+      "post": {
+        "operationId": "explain",
+        "summary": "The plan and each authorization decision, without retrieving data.",
+        "tags": [
+          "builder"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplainResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, in the envelope every failure uses.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QueryRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/state": {
+      "post": {
+        "operationId": "state",
+        "summary": "Issue exact facts and cited passages under the caller's authority.",
+        "tags": [
+          "builder"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, in the envelope every failure uses.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/facts": {
+      "post": {
+        "operationId": "facts",
+        "summary": "Exact measurements about one entity, each with a citation or an issue.",
+        "tags": [
+          "builder"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FactsResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, in the envelope every failure uses.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FactsRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/jobs/{id}": {
+      "get": {
+        "operationId": "job",
+        "summary": "The state of a background request.",
+        "tags": [
+          "builder"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, in the envelope every failure uses.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/sources": {
+      "get": {
+        "operationId": "list_sources",
+        "summary": "The sources the caller may use.",
+        "tags": [
+          "builder"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/List"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, in the envelope every failure uses.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "uint32",
+              "minimum": 0,
+              "default": null
+            },
+            "description": "How many entries, 1 to 100. Defaults to 20."
+          },
+          {
+            "name": "starting_after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "default": null
+            },
+            "description": "The identifier of the last entry of the page before."
+          }
+        ]
+      }
+    },
+    "/v1/documents": {
+      "post": {
+        "operationId": "push_document",
+        "summary": "Push a document. Connector and service identities only. The same identifier and content is stored once, so a push may be repeated.",
+        "tags": [
+          "builder"
+        ],
+        "responses": {
+          "202": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, in the envelope every failure uses.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushBody"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/documents/{id}": {
+      "get": {
+        "operationId": "document_status",
+        "summary": "The ingestion stage of a document.",
+        "tags": [
+          "builder"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, in the envelope every failure uses.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "collection",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "delete_document",
+        "summary": "Delete a document for good. Needs operator permission.",
+        "tags": [
+          "builder"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, in the envelope every failure uses.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "collection",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/journals/{journal}/rows": {
+      "post": {
+        "operationId": "push_rows",
+        "summary": "Push events and state into a journal. The rows of one request share one commit; the same event is stored once, so a push may be repeated.",
+        "tags": [
+          "builder"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, in the envelope every failure uses.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "journal",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JournalRows"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/sources/status": {
+      "get": {
+        "operationId": "source_status",
+        "summary": "Sync mode, lag and last reconciliation of each source.",
+        "tags": [
+          "operator"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/List"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, in the envelope every failure uses.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "uint32",
+              "minimum": 0,
+              "default": null
+            },
+            "description": "How many entries, 1 to 100. Defaults to 20."
+          },
+          {
+            "name": "starting_after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "default": null
+            },
+            "description": "The identifier of the last entry of the page before."
+          }
+        ]
+      }
+    },
+    "/v1/admin/sources/{id}/access": {
+      "get": {
+        "operationId": "source_access",
+        "summary": "Who can read what in a folder or bucket source: its prefixes, object counts, labels and their origin, and what is owner-only or withheld. Built from paths and permissions, never content.",
+        "tags": [
+          "operator"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, in the envelope every failure uses.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/admin/audit/verify": {
+      "get": {
+        "operationId": "verify_audit",
+        "summary": "Walk the audit chain and report anything altered or missing.",
+        "tags": [
+          "operator"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, in the envelope every failure uses.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/audit/why/{plan_id}": {
+      "get": {
+        "operationId": "why",
+        "summary": "The full record of one request: its plan, decisions and evidence.",
+        "tags": [
+          "operator"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, in the envelope every failure uses.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "plan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/admin/credentials/{id}/rotate": {
+      "post": {
+        "operationId": "rotate_credential",
+        "summary": "Issue a new token for a local credential and invalidate the old one at once.",
+        "tags": [
+          "operator"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, in the envelope every failure uses.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/admin/facts/definitions/validate": {
+      "post": {
+        "operationId": "validate_facts",
+        "summary": "Compile a draft fact set and report errors and costs. Needs authoring permission.",
+        "tags": [
+          "operator"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, in the envelope every failure uses.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/facts/definitions/publish": {
+      "post": {
+        "operationId": "publish_facts",
+        "summary": "Store a new immutable version of a fact set.",
+        "tags": [
+          "operator"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, in the envelope every failure uses.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/facts/definitions/activate": {
+      "post": {
+        "operationId": "activate_facts",
+        "summary": "Make a published version serve.",
+        "tags": [
+          "operator"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, in the envelope every failure uses.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivateRequest"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    },
+    "schemas": {
+      "ErrorEnvelope": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "description": "The error envelope every failure is returned in."
+      },
+      "ErrorBody": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "Decides the HTTP status."
+          },
+          "code": {
+            "type": "string",
+            "description": "What a program branches on. Stable within a major version."
+          },
+          "message": {
+            "type": "string",
+            "description": "For a person."
+          },
+          "param": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The request field that caused the error, where one did."
+          },
+          "doc_url": {
+            "type": "string"
+          },
+          "request_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "code",
+          "message",
+          "doc_url",
+          "request_id"
+        ]
+      },
+      "Object": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "A response described only as a JSON object: the operator operations, whose fields\nare not yet written out one by one."
+      },
+      "QueryRequest": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "The question, in plain language."
+          },
+          "budget": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BudgetName"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How fast and how deep. Defaults to the deployment's default budget."
+          },
+          "collections": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Limit the search to these collections."
+          },
+          "k": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "uint32",
+            "minimum": 1,
+            "description": "How many passages to return, 1 to 100. Defaults to 10.",
+            "maximum": 100
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Earlier turns of the conversation, oldest first."
+          },
+          "on_miss": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OnMiss"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stream": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Retrieve only: send the fast result first and the refined result after it, one JSON object a line."
+          },
+          "min_version": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            },
+            "description": "Collection names mapped to the version a write returned: answer from data at least that new."
+          },
+          "include": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Include"
+            },
+            "description": "Optional parts of the response to add."
+          },
+          "entity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EntityRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The entity the request is about, where the facts layer is on."
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "description": "The body of retrieve, ask and explain. Only `query` is required."
+      },
+      "BudgetName": {
+        "type": "string",
+        "enum": [
+          "instant",
+          "interactive",
+          "thorough",
+          "background"
+        ]
+      },
+      "OnMiss": {
+        "oneOf": [
+          {
+            "type": "string",
+            "const": "degrade",
+            "description": "Return a reduced result when the budget would be missed. The default."
+          },
+          {
+            "type": "string",
+            "const": "fail",
+            "description": "Return the error `budget_missed` instead."
+          }
+        ]
+      },
+      "Include": {
+        "oneOf": [
+          {
+            "type": "string",
+            "const": "plan",
+            "description": "The plan and each authorization decision."
+          },
+          {
+            "type": "string",
+            "const": "latency",
+            "description": "The full latency breakdown, not only the total."
+          },
+          {
+            "type": "string",
+            "const": "rewritten_query",
+            "description": "The standalone form a follow-up question was rewritten into."
+          },
+          {
+            "type": "string",
+            "const": "delivered_to",
+            "description": "The destination the response was cleared for."
+          },
+          {
+            "type": "string",
+            "const": "scores",
+            "description": "Ranking detail for each passage, and the grade of each facet of the question."
+          },
+          {
+            "type": "string",
+            "const": "evidence",
+            "description": "Ask only: the passages the answer was written from."
+          },
+          {
+            "type": "string",
+            "const": "claims",
+            "description": "Ask only: each claim of the answer with the passages that support it."
+          },
+          {
+            "type": "string",
+            "const": "usage",
+            "description": "Ask only: the model used, its tokens and cost."
+          }
+        ],
+        "description": "Optional parts of a retrieve or ask response, asked for by name."
+      },
+      "EntityRef": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "The entity type, as the journal declares it: for example `account`."
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "id"
+        ]
+      },
+      "RetrieveResponse": {
+        "type": "object",
+        "properties": {
+          "api_version": {
+            "type": "string"
+          },
+          "request_id": {
+            "type": "string"
+          },
+          "plan_id": {
+            "type": "string"
+          },
+          "release": {
+            "type": "string"
+          },
+          "completed": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "False when the response is an Interactive checkpoint. A finished poll reports true."
+          },
+          "continuation": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Poll this job to receive the result of the same admitted request."
+          },
+          "abstained": {
+            "type": "boolean",
+            "description": "True when the evidence was too weak to answer from. Not an error."
+          },
+          "grade": {
+            "$ref": "#/components/schemas/GradeBrief"
+          },
+          "budget": {
+            "$ref": "#/components/schemas/BudgetBrief"
+          },
+          "latency_ms": {
+            "description": "`total` in milliseconds; the whole breakdown with `include: [\"latency\"]`."
+          },
+          "cold": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Collections not searched because their data was not loaded: the result is incomplete."
+          },
+          "withheld": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "uint",
+            "minimum": 0,
+            "description": "How many passages the caller may read were not delivered to this destination."
+          },
+          "searched": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "On an abstention: what was searched."
+          },
+          "closest": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/EvidenceItem"
+            },
+            "description": "On an abstention: the nearest passages found."
+          },
+          "as_of": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The date the question asked about, when it named one."
+          },
+          "interpretations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The readings of the question that could not be told apart."
+          },
+          "facts": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": true,
+            "description": "Facts about the entity the request is about. Always a list."
+          },
+          "plan": true,
+          "rewritten_query": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "delivered_to": true,
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EvidenceItem"
+            },
+            "description": "Ranked passages the caller may read. Empty on an abstention."
+          },
+          "stage": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`fast` or `refined`, in a streamed response."
+          }
+        },
+        "required": [
+          "api_version",
+          "request_id",
+          "plan_id",
+          "release",
+          "abstained",
+          "grade",
+          "budget",
+          "latency_ms",
+          "evidence"
+        ],
+        "description": "What retrieve and ask responses share. Fields that have nothing to say are left out; a field whose emptiness is itself the answer stays."
+      },
+      "GradeBrief": {
+        "type": "object",
+        "properties": {
+          "coverage": {
+            "type": "number",
+            "format": "double",
+            "description": "Share of the question's facets covered by relevant evidence, 0 to 1."
+          },
+          "relevant": {
+            "type": "integer",
+            "format": "uint",
+            "minimum": 0,
+            "description": "How many passages are relevant."
+          },
+          "detail": {
+            "description": "The grade of each facet and the top score. With `include: [\"scores\"]`."
+          }
+        },
+        "required": [
+          "coverage",
+          "relevant"
+        ]
+      },
+      "BudgetBrief": {
+        "type": "object",
+        "properties": {
+          "requested": {
+            "type": "string"
+          },
+          "tier_used": {
+            "type": "string"
+          },
+          "degraded": {
+            "type": "boolean",
+            "description": "True when the result was reduced to stay inside the budget."
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why it was reduced."
+          },
+          "upgrade_available": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The budget that would have given the full result."
+          }
+        },
+        "required": [
+          "requested",
+          "tier_used",
+          "degraded"
+        ]
+      },
+      "EvidenceItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The citation identifier: `collection/doc@version#chunk`. Pages and audit records cite it."
+          },
+          "doc_id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "section": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The headings above the passage."
+          },
+          "page": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "uint32",
+            "minimum": 0
+          },
+          "score": {
+            "type": "number",
+            "format": "double",
+            "description": "Calibrated relevance, 0 to 1, to three places."
+          },
+          "context": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The full parent section, when it was fetched."
+          },
+          "qualifiers": {
+            "description": "Exceptions, amendments, definitions and notes that qualify this passage."
+          },
+          "precedence": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why this passage is placed ahead of a better-scoring one."
+          },
+          "flags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Warnings about the content, such as `instructions` for text addressed to a model."
+          },
+          "scores": {
+            "description": "Everything else the passage carries: collection, address, position, kind and ranking detail. With `include: [\"scores\"]`."
+          }
+        },
+        "required": [
+          "id",
+          "doc_id",
+          "version",
+          "title",
+          "text",
+          "source",
+          "section",
+          "score"
+        ],
+        "description": "One passage of evidence, as a response carries it by default."
+      },
+      "AskResponse": {
+        "type": "object",
+        "properties": {
+          "api_version": {
+            "type": "string"
+          },
+          "request_id": {
+            "type": "string"
+          },
+          "plan_id": {
+            "type": "string"
+          },
+          "release": {
+            "type": "string"
+          },
+          "completed": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "False when the response is an Interactive checkpoint. A finished poll reports true."
+          },
+          "continuation": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Poll this job to receive the result of the same admitted request."
+          },
+          "abstained": {
+            "type": "boolean",
+            "description": "True when the evidence was too weak to answer from. Not an error."
+          },
+          "grade": {
+            "$ref": "#/components/schemas/GradeBrief"
+          },
+          "budget": {
+            "$ref": "#/components/schemas/BudgetBrief"
+          },
+          "latency_ms": {
+            "description": "`total` in milliseconds; the whole breakdown with `include: [\"latency\"]`."
+          },
+          "cold": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Collections not searched because their data was not loaded: the result is incomplete."
+          },
+          "withheld": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "uint",
+            "minimum": 0,
+            "description": "How many passages the caller may read were not delivered to this destination."
+          },
+          "searched": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "On an abstention: what was searched."
+          },
+          "closest": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/EvidenceItem"
+            },
+            "description": "On an abstention: the nearest passages found."
+          },
+          "as_of": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The date the question asked about, when it named one."
+          },
+          "interpretations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The readings of the question that could not be told apart."
+          },
+          "facts": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": true,
+            "description": "Facts about the entity the request is about. Always a list."
+          },
+          "plan": true,
+          "rewritten_query": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "delivered_to": true,
+          "answer": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The answer, or nothing when Arien-One declined to answer."
+          },
+          "answer_route": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnswerRoutePlan"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The answer route selected and any fallback used."
+          },
+          "short_answer": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The checked routed answer, null when the caller receives evidence only."
+          },
+          "support": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/SupportingSpan"
+            },
+            "description": "The checked supporting spans and their issued citations."
+          },
+          "support_facts": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/SupportingFact"
+            },
+            "description": "The checked fact values the answer used and their fact citations."
+          },
+          "section": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SectionReference"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "On the section route, the located section's path and the citation carrying it."
+          },
+          "disposition": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Whether the checked route verified an answer or returned evidence only."
+          },
+          "citations": {
+            "description": "The sources the answer cites."
+          },
+          "scope": {
+            "description": "What the answer covers: collections, date, and whether a figure is partial."
+          },
+          "notice": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why there is no answer, or what was left out."
+          },
+          "evidence": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/EvidenceItem"
+            }
+          },
+          "claims": true,
+          "usage": true
+        },
+        "required": [
+          "api_version",
+          "request_id",
+          "plan_id",
+          "release",
+          "abstained",
+          "grade",
+          "budget",
+          "latency_ms",
+          "answer",
+          "citations",
+          "scope"
+        ],
+        "description": "What retrieve and ask responses share. Fields that have nothing to say are left out; a field whose emptiness is itself the answer stays."
+      },
+      "AnswerRoutePlan": {
+        "type": "object",
+        "properties": {
+          "chosen": {
+            "$ref": "#/components/schemas/AnswerRoute"
+          },
+          "revised_from": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnswerRoute"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The route planned from the question alone, when the issued facts changed it."
+          },
+          "fallback": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnswerRoute"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The route used when the first route could not verify an answer."
+          },
+          "hops": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HopProgress"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How far the hop route got."
+          },
+          "forced_from": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnswerRoute"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "In an evaluation that forced the route, the route the question would have been\nplanned on. Never set for live traffic."
+          },
+          "follow_up": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FollowUpRecord"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The follow-up search for a gap the writer named, when the writer named one."
+          }
+        },
+        "required": [
+          "chosen"
+        ]
+      },
+      "AnswerRoute": {
+        "type": "string",
+        "enum": [
+          "span",
+          "composed",
+          "hop",
+          "fact",
+          "documents_plus_facts",
+          "section"
+        ],
+        "description": "The answer contract selected for the question and its issued evidence. `hop` asks\nordered hop questions, each on the span route. `fact` delivers an\nissued fact value the question asks for, without a model call.\n`documents_plus_facts` asks for the span stating the rule a requested fact is used\nby, with the facts it applies to (, 027). `section` delivers the section\npath of an issued passage under a heading and the section's opening span, without a\nmodel call."
+      },
+      "HopProgress": {
+        "type": "object",
+        "properties": {
+          "parts": {
+            "type": "integer",
+            "format": "uint8",
+            "minimum": 0,
+            "maximum": 255
+          },
+          "answered": {
+            "type": "integer",
+            "format": "uint8",
+            "minimum": 0,
+            "maximum": 255
+          }
+        },
+        "required": [
+          "parts",
+          "answered"
+        ],
+        "description": "The hop route's parts, and how many of them a verified span answered."
+      },
+      "FollowUpRecord": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/FollowUpStatus"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FollowUpSkip"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "added": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "reply": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FollowUpReply"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "description": "Whether the follow-up search ran or was skipped and why, the request citations of\nthe passages it added, and how the second reply ended. The writer's\nstatement of what is missing is never recorded: it is only a search query."
+      },
+      "FollowUpStatus": {
+        "type": "string",
+        "enum": [
+          "ran",
+          "skipped"
+        ]
+      },
+      "FollowUpSkip": {
+        "oneOf": [
+          {
+            "type": "string",
+            "enum": [
+              "deadline",
+              "cost",
+              "work_limit"
+            ]
+          },
+          {
+            "type": "string",
+            "const": "budget_tier",
+            "description": "The request's budget does not allow a deep step (`thorough` and `background` do)."
+          },
+          {
+            "type": "string",
+            "const": "denied",
+            "description": "No planned collection may be searched now."
+          }
+        ]
+      },
+      "FollowUpReply": {
+        "oneOf": [
+          {
+            "type": "string",
+            "enum": [
+              "short_answer",
+              "spans",
+              "abstained"
+            ]
+          },
+          {
+            "type": "string",
+            "const": "not_sent",
+            "description": "No writer could be asked again within the request's limits."
+          },
+          {
+            "type": "string",
+            "const": "rejected",
+            "description": "Nothing in the reply passed verification."
+          }
+        ],
+        "description": "How the writer's second reply ended."
+      },
+      "SupportingSpan": {
+        "type": "object",
+        "properties": {
+          "hop": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "uint8",
+            "minimum": 0,
+            "maximum": 255,
+            "description": "The hop, counted from 1, that selected this span on the hop route."
+          },
+          "citation": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "citation",
+          "text"
+        ]
+      },
+      "SupportingFact": {
+        "type": "object",
+        "properties": {
+          "citation": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "value": true,
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "citation",
+          "name",
+          "value",
+          "text"
+        ],
+        "description": "An issued fact value an answer used, as its typed value and as the text delivered."
+      },
+      "SectionReference": {
+        "type": "object",
+        "properties": {
+          "citation": {
+            "type": "string"
+          },
+          "path": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "citation",
+          "path"
+        ],
+        "description": "A section located for a navigation question: its path as issued to the caller, with\nthe citation of the passage that carries it."
+      },
+      "IssueRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/StateRequest"
+          },
+          "use_for": {
+            "$ref": "#/components/schemas/UseFor",
+            "default": "read"
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Question"
+            },
+            "default": []
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "StateRequest": {
+        "type": "object",
+        "properties": {
+          "entity": {
+            "$ref": "#/components/schemas/EntityRef"
+          },
+          "query": {
+            "type": "string",
+            "default": ""
+          },
+          "collections": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": []
+          },
+          "facts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FactSelector"
+            },
+            "default": []
+          },
+          "as_of": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "budget": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BudgetName"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "on_miss": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OnMiss"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "format": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StateFormat"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "entity"
+        ]
+      },
+      "FactSelector": {
+        "type": "object",
+        "properties": {
+          "fact_set": {
+            "type": "string"
+          },
+          "facts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "fact_set",
+          "facts"
+        ]
+      },
+      "StateFormat": {
+        "type": "string",
+        "enum": [
+          "json",
+          "text"
+        ]
+      },
+      "UseFor": {
+        "type": "string",
+        "enum": [
+          "read",
+          "report"
+        ]
+      },
+      "Question": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "schema": {
+            "$ref": "#/components/schemas/QuestionSchema"
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "schema"
+        ]
+      },
+      "QuestionSchema": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "yes_no"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "options": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "type": {
+                "type": "string",
+                "const": "choice"
+              }
+            },
+            "required": [
+              "type",
+              "options"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "min": {
+                "$ref": "#/components/schemas/ReportedNumber"
+              },
+              "max": {
+                "$ref": "#/components/schemas/ReportedNumber"
+              },
+              "levels": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ReportedNumber"
+                }
+              },
+              "type": {
+                "type": "string",
+                "const": "score"
+              }
+            },
+            "required": [
+              "type",
+              "min",
+              "max"
+            ]
+          }
+        ]
+      },
+      "ReportedNumber": {
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "string"
+          }
+        ],
+        "description": "Decimal strings retain the exact digits supplied by the adapter, including trailing\nzeroes. JSON numbers are also admitted at the runtime JSON reader's precision."
+      },
+      "ExplainResponse": {
+        "type": "object",
+        "properties": {
+          "api_version": {
+            "type": "string"
+          },
+          "request_id": {
+            "type": "string"
+          },
+          "plan_id": {
+            "type": "string"
+          },
+          "release": {
+            "type": "string"
+          },
+          "latency_ms": true,
+          "plan": {
+            "description": "The plan and each authorization decision. No data is retrieved."
+          }
+        },
+        "required": [
+          "api_version",
+          "request_id",
+          "plan_id",
+          "release",
+          "latency_ms",
+          "plan"
+        ]
+      },
+      "List": {
+        "type": "object",
+        "properties": {
+          "api_version": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": true
+          },
+          "has_more": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "api_version",
+          "data",
+          "has_more"
+        ],
+        "description": "One page of a list. Pass the identifier of the last entry as\n`starting_after` to get the next page."
+      },
+      "PushBody": {
+        "type": "object",
+        "properties": {
+          "collection": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "File name, used to pick a parser. Defaults to the id.",
+            "default": null
+          },
+          "content": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "content_base64": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "allow": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Labels that may read the document. Absent means the source's default access rule.",
+            "default": []
+          },
+          "deny": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": []
+          },
+          "attrs": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {}
+          },
+          "wait_until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`searchable` (keyword) or `semantic`: respond once that stage is reached.",
+            "default": null
+          },
+          "data_class": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Data class and compartments of the document, when the connector knows them.",
+            "default": null
+          },
+          "compartments": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": []
+          },
+          "subject": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The person this document is about, for erasure by person.",
+            "default": null
+          }
+        },
+        "required": [
+          "collection",
+          "id"
+        ],
+        "description": "A document pushed into a source collection."
+      },
+      "FactsRequest": {
+        "type": "object",
+        "properties": {
+          "entity": {
+            "$ref": "#/components/schemas/EntityRef"
+          },
+          "fact_set": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "One fact set by name. Without it, every fact set about the entity's type.",
+            "default": null
+          },
+          "as_of": {
+            "description": "`\"now\"`, `{\"event\": id}` or `{\"proposed\": {\"source\", \"row\"}}`. Defaults to now.",
+            "default": null
+          },
+          "budget": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BudgetName"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "entity"
+        ]
+      },
+      "FactsResponse": {
+        "type": "object",
+        "properties": {
+          "facts": {
+            "type": "array",
+            "items": true,
+            "description": "One entry for each fact set, however many there are."
+          },
+          "withheld": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "uint",
+            "minimum": 0,
+            "description": "How many values the calling application is not cleared for and were left out,\neach answered with the issue `not_cleared`."
+          }
+        },
+        "required": [
+          "facts"
+        ]
+      },
+      "JournalRows": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "description": "The pushed source the rows belong to, as the journal declares it."
+          },
+          "rows": {
+            "type": "array",
+            "items": true,
+            "description": "At most 5,000 rows, each an object of registered fields. They share one commit."
+          }
+        },
+        "required": [
+          "source",
+          "rows"
+        ]
+      },
+      "ActivateRequest": {
+        "type": "object",
+        "properties": {
+          "fact_set": {
+            "type": "string"
+          },
+          "hash": {
+            "type": "string",
+            "description": "The hash `publish` returned."
+          }
+        },
+        "required": [
+          "fact_set",
+          "hash"
+        ]
+      }
+    }
+  },
+  "x-error-codes": [
+    {
+      "code": "request_invalid",
+      "type": "invalid_request",
+      "status": 400,
+      "description": "A field of the request has a bad value. The message names it."
+    },
+    {
+      "code": "body_not_object",
+      "type": "invalid_request",
+      "status": 400,
+      "description": "The request body is not a JSON object. Send an object such as {\"query\": \"...\"}."
+    },
+    {
+      "code": "query_required",
+      "type": "invalid_request",
+      "status": 400,
+      "description": "`query` is missing or is not text."
+    },
+    {
+      "code": "budget_invalid",
+      "type": "invalid_request",
+      "status": 400,
+      "description": "`budget` is not one of instant, interactive, thorough or background."
+    },
+    {
+      "code": "budget_numeric",
+      "type": "invalid_request",
+      "status": 400,
+      "description": "A number of milliseconds was sent. Name a budget instead."
+    },
+    {
+      "code": "collections_invalid",
+      "type": "invalid_request",
+      "status": 400,
+      "description": "`collections` is not a list of collection names."
+    },
+    {
+      "code": "k_out_of_range",
+      "type": "invalid_request",
+      "status": 400,
+      "description": "`k` is not between 1 and 100."
+    },
+    {
+      "code": "on_miss_invalid",
+      "type": "invalid_request",
+      "status": 400,
+      "description": "`on_miss` is not `degrade` or `fail`."
+    },
+    {
+      "code": "history_invalid",
+      "type": "invalid_request",
+      "status": 400,
+      "description": "`history` is not a list of earlier turns."
+    },
+    {
+      "code": "include_invalid",
+      "type": "invalid_request",
+      "status": 400,
+      "description": "`include` names a field that does not exist. The message names it."
+    },
+    {
+      "code": "operation_not_supported",
+      "type": "invalid_request",
+      "status": 400,
+      "description": "The operation was withdrawn and is no longer supported. The message names what to use instead."
+    },
+    {
+      "code": "credential_missing",
+      "type": "authentication",
+      "status": 401,
+      "description": "The request carries no bearer credential. Send `Authorization: Bearer <token>`."
+    },
+    {
+      "code": "credential_invalid",
+      "type": "authentication",
+      "status": 401,
+      "description": "The credential is not valid: unknown, revoked, expired or signed by another issuer."
+    },
+    {
+      "code": "operation_denied",
+      "type": "permission",
+      "status": 403,
+      "description": "The caller may not perform this operation."
+    },
+    {
+      "code": "operator_required",
+      "type": "permission",
+      "status": 403,
+      "description": "The operation needs operator permission."
+    },
+    {
+      "code": "delegation_missing",
+      "type": "permission",
+      "status": 403,
+      "description": "No delegation lets this agent act for that principal."
+    },
+    {
+      "code": "delegation_expired",
+      "type": "permission",
+      "status": 403,
+      "description": "The delegation this agent named has expired."
+    },
+    {
+      "code": "statement_invalid",
+      "type": "permission",
+      "status": 403,
+      "description": "The user statement is not valid for this agent."
+    },
+    {
+      "code": "not_found",
+      "type": "not_found",
+      "status": 404,
+      "description": "No such route, job, release, page or document that the caller may see."
+    },
+    {
+      "code": "conflict",
+      "type": "conflict",
+      "status": 409,
+      "description": "The state does not allow the operation yet."
+    },
+    {
+      "code": "version_not_reached",
+      "type": "conflict",
+      "status": 409,
+      "description": "The version named in `min_version` has not reached this node. Try again."
+    },
+    {
+      "code": "facts_disabled",
+      "type": "conflict",
+      "status": 409,
+      "description": "The facts layer is not turned on in this deployment."
+    },
+    {
+      "code": "lease_held_elsewhere",
+      "type": "conflict",
+      "status": 409,
+      "description": "Another node takes this journal's rows. Send them there."
+    },
+    {
+      "code": "idempotency_mismatch",
+      "type": "conflict",
+      "status": 409,
+      "description": "The `Idempotency-Key` was used before with a different request."
+    },
+    {
+      "code": "idempotency_in_progress",
+      "type": "conflict",
+      "status": 409,
+      "description": "A request with this `Idempotency-Key` is still running. Try again shortly."
+    },
+    {
+      "code": "request_refused",
+      "type": "unprocessable",
+      "status": 422,
+      "description": "The request is well formed but what it carries was refused. The message says why."
+    },
+    {
+      "code": "definition_invalid",
+      "type": "unprocessable",
+      "status": 422,
+      "description": "The fact set, policy set or dataset does not hold together. The message lists what is wrong."
+    },
+    {
+      "code": "rate_limited",
+      "type": "rate_limited",
+      "status": 429,
+      "description": "The caller has used its allowance. `Retry-After` says how long to wait."
+    },
+    {
+      "code": "internal_error",
+      "type": "internal",
+      "status": 500,
+      "description": "A fault in Arien-One. The detail is in its log under the request identifier."
+    },
+    {
+      "code": "not_ready",
+      "type": "unavailable",
+      "status": 503,
+      "description": "Arien-One is starting, or something it depends on is down. Try again."
+    },
+    {
+      "code": "busy",
+      "type": "unavailable",
+      "status": 503,
+      "description": "The search queue is full or the request waited too long for admission. Try again after `Retry-After`."
+    },
+    {
+      "code": "budget_missed",
+      "type": "budget",
+      "status": 504,
+      "description": "`on_miss` was `fail` and the request could not be completed inside its budget."
+    }
+  ]
+}
