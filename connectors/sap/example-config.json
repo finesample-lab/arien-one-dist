@@ -1,0 +1,18 @@
+{
+  "base_url": "https://sap-gw.internal:44300",
+  "sap_client": "100",
+  "user": "ARIEN_READ",
+  "password_env": "SAP_PASSWORD",
+  "ca": "/etc/arien/sap-ca.pem",
+  "auth_service": "/sap/opu/odata/sap/ZARIEN_AUTH_SRV",
+  "views": [
+    {
+      "service": "/sap/opu/odata/sap/ZC_SALESORDER_CDS",
+      "entity_set": "ZC_SalesOrder",
+      "key": ["SalesOrder"],
+      "delta": true,
+      "subject_field": "SoldToParty",
+      "mapping": [{ "object": "V_VBAK_VKO", "fields": { "VKORG": "SalesOrganization", "VTWEG": "DistributionChannel" } }]
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "host": "127.0.0.1",
+  "port": 3306,
+  "user": "arien",
+  "password_env": "MYSQL_PASSWORD",
+  "database": "shop",
+  "tables": [],
+  "permission_column": "acl",
+  "per_table": {
+    "customers": { "subject_column": "id", "name_columns": ["name"] }
+  },
+  "server_id": 4242
+}

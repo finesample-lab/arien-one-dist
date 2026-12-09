@@ -1,0 +1,3 @@
+# Dependencies of the SharePoint connector. Install with: pip install -r requirements.txt
+# cryptography signs the certificate assertion it signs in with; HTTP uses the standard library.
+cryptography>=42

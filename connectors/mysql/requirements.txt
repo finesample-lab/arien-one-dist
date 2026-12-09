@@ -1,0 +1,4 @@
+# Dependencies of the MySQL connector. Install with: pip install -r requirements.txt
+pymysql>=1.1
+mysql-replication>=1.0
+cryptography>=42  # MySQL 8's default sign-in (caching_sha2_password) without TLS
