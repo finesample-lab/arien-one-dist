@@ -100,7 +100,7 @@ Permissions are enforced inside the index.
 4. **Publish in stages.** A new document appears in keyword search as soon as its text is indexed, and in meaning search once its vectors are ready.
 5. **Learn the vocabulary.** As data syncs, Arien-One builds dictionaries of your customer names, product codes, account identifiers and house terms, so a question in your own language finds the right records.
 
-The pending rc.4 build sorts folder and bucket listings and breaks ranking ties by passage identity. A repeat-build test checks that the same folder indexed in different file orders produces the same searchable manifest content. Each publication keeps its own durable manifest identity.
+Folder and bucket listings are sorted before ingest, and ranking ties are broken by passage identity, so the same folder indexed with its files in a different order produces the same searchable content.
 
 ## What happens when a question arrives
 
@@ -108,12 +108,12 @@ The pending rc.4 build sorts folder and bucket listings and breaks ranking ties 
 
 **2. Understand the question.** Built-in rules, with no model call, find entities from your dictionaries, identifiers, the kind of question, and dates. Dates resolve in the tenant’s calendar and fiscal year, so “last quarter” means your last quarter, and the resolved day is recorded so a replay reads the same dates. The built-in rules repeat their interpretation with the same release, calendar, date and visible vocabulary.
 
-**3. Plan the search.** The plan takes the question, the caller and their permissions, the release, and index statistics such as how many rows the caller can see. Built-in `instant` search uses keywords. At longer budgets the built-in release can combine:
+**3. Plan the search.** The plan is built from the question, the caller and their permissions, the release, and index statistics such as how many rows the caller can see. At `instant` the built-in release uses keyword search. At longer budgets it combines:
 
 - **keyword search**, for identifiers, codes and exact words;
 - **meaning search** with the bundled embedding model, for questions worded differently from their source;
 - **a fusion of both**, the usual choice for plain-language questions;
-- **parent expansion**, which can bring back readable surrounding context for selected passages.
+- **parent expansion**, which brings back the surrounding section of a passage when the caller can read it.
 
 A release can add more: reranking of the top candidates, section navigation, rewriting a follow-up into a standalone question, alternative phrasings, splitting a question into parts, and bounded multi-step research at `thorough`. Model-assisted steps run only when a cleared model is bound to them in the release. Add `"include": ["plan"]` to retrieve or ask to see the steps and their reasons.
 
@@ -136,7 +136,7 @@ The caller picks how long it can wait. Arien-One plans the work to fit.
 | `thorough` | 5 s | Multi-step questions where accuracy matters more than speed |
 | `background` | 5 min | Reports and batch work, collected as a job |
 
-Arien-One uses admission to manage load and reports when a search ran a reduced plan or has a continuation. The qualified continuation preserves the admitted plan.
+Arien-One manages load with admission, and every response says whether its plan was reduced or will continue as a job.
 
 - **Admission.** Each node admits requests up to a limit sized from its hardware and queues the rest briefly in arrival order. A request that cannot be admitted in time gets `503` with code `busy` and a retry hint, before any planning.
 - **Continuation.** An admitted `interactive` request using the default `on_miss` behavior can return `"completed": false` and a `continuation` job when its plan needs more time. The job runs that same plan. Collection checks current permissions again.
@@ -152,11 +152,11 @@ Facts are exact values worked out at the moment of the question: declines in the
 - **Records in.** Events and state come from tables Arien-One syncs or rows you push into a journal. Those records are committed to the journal before the write is acknowledged.
 - **Defined once.** Each fact set is declared, validated, published as an immutable version and then activated. A definition says which records count, how to calculate the value, and who may read it.
 - **Cited.** Every value cites its definition version, the journal position it read and the time it used. A known gap in the records produces an issue in place of a misleading total.
-- **One request.** Name an entity in a search and eligible configured facts can arrive beside the passages.
+- **One request.** Name an entity in a search and the facts defined for it arrive beside the passages.
 
 ## Answers
 
-`ask` writes from evidence retrieved for that request, which the caller should be able to read. The evidence is passed to the writer as quoted data, separate from the instructions. The runtime checks issued citation identifiers and source support according to the answer route. Unsupported claims are removed or withheld. An answer with no usable support becomes an abstention.
+`ask` writes only from evidence retrieved for that request under the caller's permissions. The evidence is passed to the writer as quoted data, separate from the instructions. Every citation must use an identifier issued for that request, and the cited source is checked for support in the way the answer route specifies. Unsupported claims are removed or withheld, and an answer left with no support becomes an abstention.
 
 An abstention is a successful response with `"abstained": true`. Retrieval can still return the closest passages separately, so the application can show what was found without presenting it as an answer.
 
@@ -223,6 +223,6 @@ With shared journals, nodes also follow committed fact and audit records in shar
 
 - **HTTP** for applications and operators. The [OpenAPI specification](openapi.json) describes the public interface.
 - **MCP** at `/mcp` for agents, with OAuth sign-in. The default tools are `search`, `ask`, `state`, `explain_route`, `list_sources` and `document_status`, plus `get_facts` when facts are enabled.
-- **Clients** for Python and TypeScript, generated from the same specification, automatically retry `busy` for retrieve and ask. The public client packages are planned for rc.4.
+- **Clients** for Python and TypeScript, generated from the same specification, which retry `busy` responses to retrieve and ask automatically.
 
 For credentials, configuration and your first request, see the [HTTP guide](HTTP-GUIDE.md).
