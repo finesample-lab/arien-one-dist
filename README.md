@@ -59,6 +59,8 @@ curl -s https://arien.acme.com/v1/retrieve \
 
 The [HTTP guide](HTTP-GUIDE.md) covers configuration, the three ways a caller proves who it is, time budgets, behaviour under load, facts and the audit record. The public integration interface is described in [openapi.json](openapi.json).
 
+How it works, from sources to audit record: [Architecture](ARCHITECTURE.md).
+
 ## Try it on a laptop
 
 Download `a-one` for your platform from [Releases](https://github.com/finesample-lab/arien-one-dist/releases) and put it on your `PATH`. Builds are available for Linux x86_64, Linux ARM64 and macOS on Apple silicon.

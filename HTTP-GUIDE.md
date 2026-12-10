@@ -1,5 +1,7 @@
 # Running Arien-One behind your agents
 
+For how the pieces fit together, see [ARCHITECTURE.md](ARCHITECTURE.md).
+
 This guide covers the usual production shape: Arien-One running as a container on your own infrastructure, with agents and applications calling it over HTTP on behalf of the people they serve. The public integration interface is in [openapi.json](openapi.json).
 
 ## 1. The deployment
