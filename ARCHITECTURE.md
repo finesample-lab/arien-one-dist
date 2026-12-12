@@ -141,9 +141,9 @@ Arien-One manages load with admission, and every response says whether its plan 
 - **Admission.** Each node admits requests up to a limit sized from its hardware and queues the rest briefly in arrival order. A request that cannot be admitted in time gets `503` with code `busy` and a retry hint, before any planning.
 - **Continuation.** An admitted `interactive` request using the default `on_miss` behavior can return `"completed": false` and a `continuation` job when its plan needs more time. The job runs that same plan. Collection checks current permissions again.
 
-Today the continuation is qualified for non-streaming `interactive` retrieval over HTTP, where recall was the same at one and eight concurrent callers. Extending the same guarantee to MCP, streaming and every budget is being qualified for the next release.
+The rc.4 reference run measured non-streaming Interactive retrieval over HTTP.
 
-**Sizing:** plan on about one vCPU per concurrent `instant` caller at peak. In one warm, keyword-only HTTP reference run over a million synthetic passages, an 8-vCPU server with durable audit returned identifier lookups at 11.9 ms p99 with eight callers on a separate client.
+**Sizing:** plan on about one vCPU per concurrent `instant` caller at peak. The rc.4 reference run used one 8-vCPU server, a separate HTTP client and durable audit. Warm identifier lookups across a million passages took under 8 ms at p99 with eight callers. Interactive retrieval on EnronQA reached 91.4% recall@10 at 50 ms p99 with one caller and 160 ms with eight. The ordered evidence matched at both loads. Across 24,000 requests from people without access, no passages, closest passages or facts were returned.
 
 ## Facts
 

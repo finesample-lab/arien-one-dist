@@ -27,12 +27,12 @@ A source you'd rather not copy can be marked live, and Arien-One searches it in 
 
 ## Fast, accurate, and the same under load
 
-Measured on one 8-vCPU server, over ordinary HTTP from a separate client machine, with the audit record written for every request:
+Measured on rc.4 on one 8-vCPU server, over ordinary HTTP from a separate client machine, with the audit record written for every request:
 
-- **Under 12 ms at p99 for identifier lookups across a million passages**, with eight callers at once, and the right passage in the top ten every time.
-- **The right email in the top ten for 89% of questions** on EnronQA, a public question set over real company email. That took 51 ms at p99 for one caller and 156 ms for eight.
-- **The same retrieval recall at one caller and at eight.** Under interactive HTTP load, Arien-One queues an admitted request or hands back a continuation for the same plan.
-- **No leaks across 24,000 refused requests.** Every request from someone without access came back with no passages, no near misses and no facts.
+- **Under 8 ms at p99 for identifier lookups across a million passages**, with eight callers at once, and the right passage in the top ten every time.
+- **The right email in the top ten for 91.4% of questions** on EnronQA, a public question set over real company email. That took 50 ms at p99 for one caller and 160 ms for eight.
+- **The same answers at one caller and at eight.** The measured retrievals returned the same passages in the same order. Under interactive HTTP load, Arien-One queues an admitted request or hands back a continuation for the same plan.
+- **No leaks across 24,000 requests from people without access.** Every request from someone without access came back with no passages, no near misses and no facts.
 
 Not everything is fast yet. At the `instant` budget, plain-language questions use keyword search only and find much less than they do at `interactive`. We publish the misses alongside the wins.
 
@@ -45,7 +45,7 @@ docker run -d -p 7878:7878 \
   -e ARIEN_OWNER_TOKEN \
   -v arien-data:/var/lib/arien \
   -v "$PWD/arien.toml:/etc/arien/arien.toml:ro" \
-  ghcr.io/finesample-lab/arien-one:v0.1.0-rc.3
+  ghcr.io/finesample-lab/arien-one:v0.1.0-rc.4
 ```
 
 Your agents then call it over HTTP or MCP, on behalf of the people they serve:
@@ -107,7 +107,7 @@ Install Cosign from Sigstore, then download `release-manifest.json`, `release-ma
 signer='https://github.com/finesample-lab/arien-one-dist/.github/workflows/sign-release.yml@refs/heads/main'
 issuer='https://token.actions.githubusercontent.com'
 artifact='a-one-linux-amd64'
-release='https://github.com/finesample-lab/arien-one-dist/releases/download/v0.1.0-rc.3'
+release='https://github.com/finesample-lab/arien-one-dist/releases/download/v0.1.0-rc.4'
 curl -fsSLO "$release/release-manifest.json"
 curl -fsSLO "$release/release-manifest.json.sigstore.json"
 curl -fsSLO "$release/$artifact.sigstore.json"
