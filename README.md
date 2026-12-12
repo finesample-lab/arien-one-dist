@@ -45,7 +45,7 @@ docker run -d -p 7878:7878 \
   -e ARIEN_OWNER_TOKEN \
   -v arien-data:/var/lib/arien \
   -v "$PWD/arien.toml:/etc/arien/arien.toml:ro" \
-  ghcr.io/finesample-lab/arien-one:v0.1.0-rc.4
+  ghcr.io/finesample-lab/arien-one:v0.1.0-rc.5
 ```
 
 Your agents then call it over HTTP or MCP, on behalf of the people they serve:
@@ -63,7 +63,7 @@ How it works, from sources to audit record: [Architecture](ARCHITECTURE.md).
 
 ## Try it on a laptop
 
-Download `a-one` for your platform from [Releases](https://github.com/finesample-lab/arien-one-dist/releases) and put it on your `PATH`. Builds are available for Linux x86_64, Linux ARM64 and macOS on Apple silicon.
+Follow the [installation guide](INSTALL.md) to put `a-one` on your `PATH`. Builds are available for Linux x86_64, Linux ARM64 and macOS on Apple silicon.
 
 Make a small folder with one restricted file and one open file, then serve it, saying who reads what:
 
@@ -95,9 +95,9 @@ Arien-One fits organizations that run their own infrastructure, keep their data 
 
 ## Licence
 
-Arien-One is free to evaluate, including pilots with real users. Running it in production needs a commercial licence, and hosting it for clients needs an enterprise licence. See [LICENSE.md](LICENSE.md) for the licence status. The open-source components and models it includes are listed with their licences in `THIRD_PARTY_NOTICES`.
+Arien-One is free to evaluate for 32 days under the PolyForm Free Trial licence. For a longer evaluation, a pilot or production use, contact hello@finesample.com.
 
-To talk about a licence or a larger pilot: hello@finesample.com
+See [LICENSE.md](LICENSE.md) for the licence terms. The open-source components and models it includes are listed with their licences in `THIRD_PARTY_NOTICES`.
 
 ## Verify a release download
 
@@ -107,7 +107,7 @@ Install Cosign from Sigstore, then download `release-manifest.json`, `release-ma
 signer='https://github.com/finesample-lab/arien-one-dist/.github/workflows/sign-release.yml@refs/heads/main'
 issuer='https://token.actions.githubusercontent.com'
 artifact='a-one-linux-amd64'
-release='https://github.com/finesample-lab/arien-one-dist/releases/download/v0.1.0-rc.4'
+release='https://github.com/finesample-lab/arien-one-dist/releases/download/v0.1.0-rc.5'
 curl -fsSLO "$release/release-manifest.json"
 curl -fsSLO "$release/release-manifest.json.sigstore.json"
 curl -fsSLO "$release/$artifact.sigstore.json"

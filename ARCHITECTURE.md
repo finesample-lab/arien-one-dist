@@ -222,7 +222,7 @@ With shared journals, nodes also follow committed fact and audit records in shar
 ## Interfaces
 
 - **HTTP** for applications and operators. The [OpenAPI specification](openapi.json) describes the public interface.
-- **MCP** at `/mcp` for agents, with OAuth sign-in. The default tools are `search`, `ask`, `state`, `explain_route`, `list_sources` and `document_status`, plus `get_facts` when facts are enabled.
+- **MCP** at `/mcp` for agents, with OAuth sign-in. The default tools are `search`, `ask`, `get_job`, `state`, `explain_route`, `list_sources` and `document_status`, plus `get_facts` when facts are enabled.
 - **Clients** for Python and TypeScript, generated from the same specification, which retry `busy` responses to retrieve and ask automatically.
 
 For credentials, configuration and your first request, see the [HTTP guide](HTTP-GUIDE.md).

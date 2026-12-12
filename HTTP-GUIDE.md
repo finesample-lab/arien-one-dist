@@ -138,6 +138,6 @@ Branch on `code`. The common ones are `credential_missing` and `credential_inval
 
 ## 9. MCP
 
-Agents that speak MCP can use `POST /mcp` instead of the HTTP routes, with the same credentials and headers. It offers six tools by default: `search`, `ask`, `state`, `explain_route`, `list_sources` and `document_status`, plus `get_facts` when facts are enabled.
+Agents that speak MCP can use `POST /mcp` instead of the HTTP routes, with the same credentials and headers. It offers seven tools by default: `search`, `ask`, `get_job`, `state`, `explain_route`, `list_sources` and `document_status`, plus `get_facts` when facts are enabled. Call `get_job` with the job ID and the same credential that requested it.
 
 Questions: hello@finesample.com
