@@ -2,6 +2,8 @@
 
 **The context engine for company data.**
 
+![Six sources flow into one index whose items carry access rules, and three readers, Ada in HR, Ben in retail banking and a voice agent for one customer, each receive only the items their rules allow.](images/context-for-each-reader.gif)
+
 Arien-One gives your AI agents the right context: the passages and the facts each person should see, fast enough for a live conversation, from one program you run where you choose.
 
 A customer asks your assistant, "Why was my card declined yesterday?" A good answer needs the card policy, that customer's own declines as of this minute, and nothing that belongs to anyone else. Most teams assemble that from a search index, a database query, a permission filter and a log, then do it again for the next feature. Arien-One does it in one request.

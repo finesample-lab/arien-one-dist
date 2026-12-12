@@ -83,12 +83,16 @@ Protected requests carry a credential. Arien-One never takes identity or permiss
 
 Permissions are enforced inside the index.
 
+![An index split into four access partitions, group:hr, customer:4471, group:retail and public, each with its own row set and ranking statistics. Ben, labelled group:retail and public, searches only the two partitions that match his labels.](images/permissions-inside-the-index.png)
+
 - **Every item carries access rules.** A rule lists the labels that may read and the labels that are denied. A deny always wins.
 - **Rules come from the source when configured:** file-system permissions, bucket access lists, S3 Access Grants, a permission column in a table, SharePoint and SAP authorizations, or what a connector reports. Where a source has none, your path rules and default access apply.
 - **Unknown readers.** An item whose readers cannot be established can be held out of search or restricted to its owner, according to the source policy.
 - **Search happens inside what the caller may read.** Items with the same rules form a partition with its own row set and its own ranking statistics. Keyword and meaning search run only over the caller's visible rows, so restricted text never competes for a place in the ranking and never shapes the scores of what the caller does see. A person who can read 1% of a collection gets results ranked within that 1%.
 - **Hidden items.** Unreadable document passages stay out of search. Fact reader rules suppress values the caller should not see. Names and identifiers the caller cannot see do not influence local query expansion.
 - **Derived material inherits.** A summary of several documents is readable only by someone who can read all of them. A page an agent writes from a recorded session carries the permissions of its sources. The optional answer cache keys entries by the caller’s permission context and the cited evidence versions.
+
+![Two top-10 lists for a caller who can read 1% of a collection. Filtering after ranking leaves 2 useful results; ranking inside the caller's visible rows gives 10.](images/ranking-inside-what-you-can-read.png)
 
 `POST /v1/explain` takes the same body as a search and previews the plan and its permission decisions without retrieving passages. `GET /v1/admin/sources/{id}/access` lets operators inspect who can read what in a folder or bucket from its paths and permissions.
 
@@ -101,6 +105,8 @@ Permissions are enforced inside the index.
 5. **Learn the vocabulary.** As data syncs, Arien-One builds dictionaries of your customer names, product codes, account identifiers and house terms, so a question in your own language finds the right records.
 
 Folder and bucket listings are sorted before ingest, and ranking ties are broken by passage identity, so the same folder indexed with its files in a different order produces the same searchable content.
+
+![The same five files in two different orders build indexes that return the same ranked results.](images/same-input-same-index-after.png)
 
 ## What happens when a question arrives
 
@@ -116,6 +122,8 @@ Folder and bucket listings are sorted before ingest, and ranking ties are broken
 - **parent expansion**, which brings back the surrounding section of a passage when the caller can read it.
 
 A release can add more: reranking of the top candidates, section navigation, rewriting a follow-up into a standalone question, alternative phrasings, splitting a question into parts, and bounded multi-step research at `thorough`. Model-assisted steps run only when a cleared model is bound to them in the release. Add `"include": ["plan"]` to retrieve or ask to see the steps and their reasons.
+
+![The question "What's our spending limit with North Quay Supply this quarter?" with North Quay Supply marked as an entity and this quarter as a date. The plan runs keyword search, meaning search and fusion, skips section navigation and parent expansion, and uses the interactive budget.](images/one-question-one-plan.png)
 
 **4. Search and work out facts.** Searches run over the caller's visible rows. When the request names an entity and facts are configured, the facts are computed in the same request (see Facts below).
 
@@ -140,6 +148,8 @@ Arien-One manages load with admission, and every response says whether its plan 
 
 - **Admission.** Each node admits requests up to a limit sized from its hardware and queues the rest briefly in arrival order. A request that cannot be admitted in time gets `503` with code `busy` and a retry hint, before any planning.
 - **Continuation.** An admitted `interactive` request using the default `on_miss` behavior can return `"completed": false` and a `continuation` job when its plan needs more time. The job runs that same plan. Collection checks current permissions again.
+
+![A request passes admission or is refused with a retry hint before anything runs. An admitted request runs its full plan and either completes or returns a partial result with a continuation that collects the same search. Interactive recall@10 is 91.4% at both 1 and 8 callers.](images/full-plan-or-a-continuation.png)
 
 The rc.5 reference run measured non-streaming Interactive retrieval over HTTP.
 
@@ -189,6 +199,8 @@ Retrieve and ask deliveries record the plan as executed, permission decisions, e
 - **Replayable.** A recorded request can be checked against retained, versioned release and index inputs. Replay reports when inputs cannot be reproduced, and hosted answers can be limited to retrieval replay. Facts have a separate replay operation for their recorded definition and journal position.
 - **Erasable.** Operator-requested erasure covers subject-tagged documents and attributable fact rows in Arien-One-managed stores. It invalidates affected caches and destroys the key for audit fields sealed for that person. Those fields become unreadable while the chain still verifies.
 
+![Five hash-linked audit records, each holding the plan, permission decisions and evidence versions. In the fourth, the fields about a person are unreadable because that person was erased and their key destroyed, and the chain still verifies.](images/a-record-of-every-answer.png)
+
 ## Releases: how behaviour changes
 
 Live traffic runs only on a frozen release: an immutable, content-addressed set of routes, models and settings. The executable ships with a built-in release that serves until another is promoted.
@@ -212,6 +224,8 @@ A buyer asks, **"What's our spending limit with North Quay Supply this quarter, 
 The passage citation points to section 4.2 of the signed contract, version 3, which sets a CAD 100,000 limit. The fact citation accompanies a posted total of CAD 92,000, with the definition version and journal position it read. The buyer can compare the two before placing an order.
 
 An invoice arriving tomorrow changes the next total, and the original citation still identifies exactly what the first figure was based on. A reviewer can look up the request by its plan ID, see the contract version and fact definition delivered, verify the audit chain, and recompute the fact from the retained journal.
+
+![One request about North Quay Supply returns a contract passage from section 4.2, version 3, setting a CAD 100,000 limit, and a fact of CAD 92,000 posted this quarter, with its definition version and journal position.](images/a-passage-and-a-fact-in-one-answer.png)
 
 ## Running on one node or several
 
