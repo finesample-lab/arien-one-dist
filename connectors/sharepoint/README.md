@@ -2,7 +2,7 @@
 
 Syncs the files in the document libraries of the SharePoint sites you choose into Arien-One, each file with the permissions SharePoint gives it. It's built to the [connector contract](../../CONNECTOR-CONTRACT.md), version 1, through Microsoft Graph.
 
-**Status:** built and tested against a stand-in for Graph (`fake_graph.py`, run by `sharepoint_connector_suite`). It has **not yet been run against a real Microsoft 365 tenant**. That and one pilot customer are the next steps.
+**Status:** built and tested against a stand-in for Graph (`fake_graph.py`). It has **not yet been run against a real Microsoft 365 tenant**. That and one pilot customer are the next steps.
 
 ## What it does
 
@@ -63,5 +63,11 @@ The connector uses HTTPS only, so on macOS it runs in the sandbox through the pr
 
 ## Tested
 
-- `sharepoint_connector_suite` runs the conformance kit and a live sync against `fake_graph.py`. It covers: certificate sign-in (the stand-in verifies the signed assertion) and the refusal of a secret, inheritance and broken inheritance, the three label kinds, the three link kinds, a folder's permission change reaching its files, throttling, a delete, a sensitivity label, an unreadable site reported as a problem, and `check` matching SharePoint's decisions person by person.
+Run the connector conformance check from the repository root.
+
+```sh
+a-one connector-test -- python3 connectors/sharepoint/sharepoint_connector.py /path/to/sharepoint.json
+```
+
+- Conformance and live sync tests against `fake_graph.py` cover: certificate sign-in (the stand-in verifies the signed assertion) and the refusal of a secret, inheritance and broken inheritance, the three label kinds, the three link kinds, a folder's permission change reaching its files, throttling, a delete, a sensitivity label, an unreadable site reported as a problem, and `check` matching SharePoint's decisions person by person.
 - **Not yet run against Microsoft Graph itself.**

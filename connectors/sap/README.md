@@ -2,7 +2,7 @@
 
 Syncs business records from SAP S/4HANA or recent ECC into Arien-One, one item per record of each configured CDS view, each with an audience rebuilt from SAP's authorizations. It's built to the [connector contract](../../CONNECTOR-CONTRACT.md), version 1.
 
-**Status:** built and tested against a stand-in for SAP Gateway (`fake_odata.py`, run by `sap_connector_suite`). It has **not yet been run against a real SAP system**. That's the next step, against an S/4HANA trial with realistic roles. Only the Python standard library is needed.
+**Status:** built and tested against a stand-in for SAP Gateway (`fake_odata.py`). It has **not yet been run against a real SAP system**. That's the next step, against an S/4HANA trial with realistic roles. Only the Python standard library is needed.
 
 ## Access: OData only
 
@@ -57,5 +57,11 @@ Gateway is often reachable only inside the customer's network, so the connector 
 
 ## Tested
 
-- `sap_connector_suite` runs the conformance kit and a live sync against `fake_odata.py`. It covers: labels with wildcard variants, two objects joined with "or", an authorization without display granting nothing, users' values as groups, SAP's check agreeing user by user, a range user making the kit fail, polling for a view without delta, holding for a view without a mapping, delta with an update and a delete image, and refused calls sent again.
+Run the connector conformance check from the repository root.
+
+```sh
+a-one connector-test -- python3 connectors/sap/sap_connector.py /path/to/sap.json
+```
+
+- Conformance and live sync tests against `fake_odata.py` cover: labels with wildcard variants, two objects joined with "or", an authorization without display granting nothing, users' values as groups, SAP's check agreeing user by user, a range user making the kit fail, polling for a view without delta, holding for a view without a mapping, delta with an update and a delete image, and refused calls sent again.
 - **Not yet run against SAP Gateway itself.**
