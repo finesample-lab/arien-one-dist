@@ -63,6 +63,8 @@ The [HTTP guide](HTTP-GUIDE.md) covers configuration, the three ways a caller pr
 
 How it works, from sources to audit record: [Architecture](ARCHITECTURE.md).
 
+See [Security](SECURITY.md) for vulnerability reporting and how Arien-One protects your data.
+
 ## Try it on a laptop
 
 Follow the [installation guide](INSTALL.md) to put `a-one` on your `PATH`. Builds are available for Linux x86_64, Linux ARM64 and macOS on Apple silicon.
