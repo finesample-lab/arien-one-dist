@@ -27,10 +27,10 @@ A source you'd rather not copy can be marked live, and Arien-One searches it in 
 
 ## Fast, accurate, and the same under load
 
-Measured on rc.4 on one 8-vCPU server, over ordinary HTTP from a separate client machine, with the audit record written for every request:
+Measured on rc.5 on one 8-vCPU server, over ordinary HTTP from a separate client machine, with the audit record written for every request:
 
-- **Under 8 ms at p99 for identifier lookups across a million passages**, with eight callers at once, and the right passage in the top ten every time.
-- **The right email in the top ten for 91.4% of questions** on EnronQA, a public question set over real company email. That took 50 ms at p99 for one caller and 160 ms for eight.
+- **Under 8.3 ms at p99 for identifier lookups across a million passages**, with eight callers at once, and the right passage in the top ten every time.
+- **The right email in the top ten for 91.4% of questions** on EnronQA, a public question set over real company email. That took 52 ms at p99 for one caller and 162 ms for eight.
 - **The same answers at one caller and at eight.** The measured retrievals returned the same passages in the same order. Under interactive HTTP load, Arien-One queues an admitted request or hands back a continuation for the same plan.
 - **No leaks across 24,000 requests from people without access.** Every request from someone without access came back with no passages, no near misses and no facts.
 

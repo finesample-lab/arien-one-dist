@@ -111,7 +111,7 @@ Arien-One keeps the plan for admitted non-streaming interactive HTTP requests. I
 
 If your caller would rather have an error than a partial result, send `"on_miss": "fail"`.
 
-The rc.4 reference run used one 8-vCPU server, a separate HTTP client and durable audit. Warm identifier lookups across a million passages took under 8 ms at p99 with eight callers. Interactive retrieval on EnronQA reached 91.4% recall@10 at 50 ms p99 with one caller and 160 ms with eight. The ordered evidence matched at both loads. Across 24,000 requests from people without access, no passages, closest passages or facts were returned.
+The rc.5 reference run used one 8-vCPU server, a separate HTTP client and durable audit. Warm identifier lookups across a million passages took under 8.3 ms at p99 with eight callers. Interactive retrieval on EnronQA reached 91.4% recall@10 at 52 ms p99 with one caller and 162 ms with eight. The ordered evidence matched at both loads. Across 24,000 requests from people without access, no passages, closest passages or facts were returned.
 
 ## 6. Facts
 
