@@ -2,7 +2,7 @@
 
 **The context engine for company data.**
 
-![Six sources flow into one index whose items carry access rules, and three readers, Ada in HR, Ben in retail banking and a voice agent for one customer, each receive only the items their rules allow.](images/context-for-each-reader.gif)
+![Five sources flow into an index, and the events journal feeds a separate facts store. SharePoint and SAP are in early access. Ada in HR, Ben in retail banking and a voice agent for one customer each receive the items and facts their access rules allow.](images/context-for-each-reader.gif)
 
 Arien-One gives your AI agents the right context: the passages and the facts each person should see, fast enough for a live conversation, from one program you run where you choose.
 

@@ -149,7 +149,7 @@ Arien-One manages load with admission, and every response says whether its plan 
 - **Admission.** Each node admits requests up to a limit sized from its hardware and queues the rest briefly in arrival order. A request that cannot be admitted in time gets `503` with code `busy` and a retry hint, before any planning.
 - **Continuation.** An admitted `interactive` request using the default `on_miss` behavior can return `"completed": false` and a `continuation` job when its plan needs more time. The job runs that same plan. Collection checks current permissions again.
 
-![A request passes admission or is refused with a retry hint before anything runs. An admitted request runs its full plan and either completes or returns a partial result with a continuation that collects the same search. Interactive recall@10 is 91.4% at both 1 and 8 callers.](images/full-plan-or-a-continuation.png)
+![A request passes admission or is refused with a retry hint before search starts. An admitted request runs its full plan and either completes or returns a partial result with a continuation that collects the same search. Interactive recall@10 is 91.4% at both 1 and 8 callers, with the same ordered evidence.](images/full-plan-or-a-continuation.png)
 
 The rc.5 reference run measured non-streaming Interactive retrieval over HTTP.
 
@@ -199,7 +199,7 @@ Retrieve and ask deliveries record the plan as executed, permission decisions, e
 - **Replayable.** A recorded request can be checked against retained, versioned release and index inputs. Replay reports when inputs cannot be reproduced, and hosted answers can be limited to retrieval replay. Facts have a separate replay operation for their recorded definition and journal position.
 - **Erasable.** Operator-requested erasure covers subject-tagged documents and attributable fact rows in Arien-One-managed stores. It invalidates affected caches and destroys the key for audit fields sealed for that person. Those fields become unreadable while the chain still verifies.
 
-![Five hash-linked audit records, each holding the plan, permission decisions and evidence versions. In the fourth, the fields about a person are unreadable because that person was erased and their key destroyed, and the chain still verifies.](images/a-record-of-every-answer.png)
+![Five hash-linked audit records, each holding the plan, permission decisions and evidence versions. In the fourth, the person's permission fields are unreadable after erasure. The plan and evidence versions remain readable, and the chain still verifies.](images/a-record-of-every-answer.png)
 
 ## Releases: how behaviour changes
 

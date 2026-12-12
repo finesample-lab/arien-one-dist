@@ -111,7 +111,7 @@ Arien-One keeps the plan for admitted non-streaming interactive HTTP requests. I
 
 If your caller would rather have an error than a partial result, send `"on_miss": "fail"`.
 
-![A request passes admission or is refused with a retry hint before anything runs. An admitted request runs its full plan and either completes or returns a partial result with a continuation that collects the same search.](images/full-plan-or-a-continuation.png)
+![A request passes admission or is refused with a retry hint before search starts. An admitted request runs its full plan and either completes or returns a partial result with a continuation that collects the same search.](images/full-plan-or-a-continuation.png)
 
 The rc.5 reference run used one 8-vCPU server, a separate HTTP client and durable audit. Warm `instant` identifier lookups across a million passages took under 10 ms at p99 with eight callers. Interactive retrieval on EnronQA reached 91.4% recall@10, with p99 around 50 ms for one caller and under 200 ms for eight. The ordered evidence matched at both loads. Across 24,000 requests from people without access, no passages, closest passages or facts were returned.
 
