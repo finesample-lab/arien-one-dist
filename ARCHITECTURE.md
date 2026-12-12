@@ -51,7 +51,7 @@ flowchart LR
 ## What runs where
 
 - **One executable.** `a-one` runs ingestion, indexing, search, facts and serving. It ships for Linux on x86_64 and ARM64 and for macOS on Apple silicon, and as a container image for both Linux architectures.
-- **Models included.** The executable ships with Bekkō for meaning search and PaddleOCR and TrOCR for supported scans and images. With no external model configured, `ask` writes extractive answers from cited sentences inside the executable.
+- **Models included.** The models for meaning search and for reading scans and images ship with every download and run locally. Their licences are listed in THIRD_PARTY_NOTICES. With no external model configured, ask writes extractive answers from cited sentences, inside Arien-One.
 - **Isolated parsing.** Documents are parsed in a child process, so a malformed file that crashes the parser leaves the process answering questions running. `serve --folder` and `serve --bucket` start the bundled OCR worker automatically. A configuration-file deployment declares its OCR worker.
 - **No outbound calls by default.** Arien-One can run with outbound networking disabled, and the offline test lane runs that way. It reaches out only to the sources, identity provider keys, storage and model endpoints you configure.
 - **External models are optional.** You can register OpenAI-compatible endpoints (OpenAI, Azure OpenAI, Vertex AI, Bedrock, local servers) or Anthropic's API for writing answers and for model-assisted search steps. Each one receives only what its clearance allows, as described below.
