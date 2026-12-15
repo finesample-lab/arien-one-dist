@@ -3,9 +3,9 @@
   "info": {
     "title": "Arien-One",
     "version": "1",
-    "description": "The HTTP interface of Arien-One, the context engine for company data. Builder operations return cited passages, answers and facts under the caller's permissions. Operations under /v1/admin/ are for operators. Every request carries a bearer token.",
+    "description": "The HTTP interface of Arien-One, the context engine for company data. Builder operations return cited passages, answers and facts under the caller's permissions. Operations under /v1/admin/ require the appropriate operator or validator permission. Authenticated requests carry a bearer token.",
     "license": {
-      "name": "Arien-One Evaluation Licence",
+      "name": "PolyForm Free Trial 1.0.0",
       "url": "https://github.com/finesample-lab/arien-one-dist/blob/main/LICENSE.md"
     },
     "contact": {
@@ -95,7 +95,7 @@
     "/v1/openapi.json": {
       "get": {
         "operationId": "contract",
-        "summary": "This description of the interface. No credential needed.",
+        "summary": "The public description of the interface. No credential needed.",
         "tags": [
           "builder"
         ],
@@ -120,7 +120,8 @@
               }
             }
           }
-        }
+        },
+        "security": []
       }
     },
     "/mcp": {
@@ -1016,7 +1017,7 @@
         "required": [
           "error"
         ],
-        "description": "The error envelope every failure is returned in."
+        "description": "The error envelope returned for every failure."
       },
       "ErrorBody": {
         "type": "object",
@@ -1045,6 +1046,19 @@
           },
           "request_id": {
             "type": "string"
+          },
+          "retryable": {
+            "type": "boolean",
+            "description": "Whether the failure can be retried when the operation is safe to repeat."
+          },
+          "retry_after_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "uint64",
+            "minimum": 0,
+            "description": "For busy or rate_limited, the wait in milliseconds. HTTP rounds it up to seconds in Retry-After."
           }
         },
         "required": [
@@ -1052,7 +1066,8 @@
           "code",
           "message",
           "doc_url",
-          "request_id"
+          "request_id",
+          "retryable"
         ]
       },
       "Object": {
@@ -1117,7 +1132,7 @@
               "boolean",
               "null"
             ],
-            "description": "Retrieve only: send the fast result first and the refined result after it, one JSON object a line."
+            "description": "Stream fast-tier results followed by the full result or a continuation."
           },
           "min_version": {
             "type": [
@@ -1373,7 +1388,7 @@
           "latency_ms",
           "evidence"
         ],
-        "description": "What retrieve and ask responses share. Fields that have nothing to say are left out; a field whose emptiness is itself the answer stays."
+        "description": "What retrieve and ask responses share. Fields that have nothing to say are left out.\nA field whose emptiness is itself the answer stays."
       },
       "GradeBrief": {
         "type": "object",
@@ -1723,7 +1738,7 @@
           "citations",
           "scope"
         ],
-        "description": "What retrieve and ask responses share. Fields that have nothing to say are left out; a field whose emptiness is itself the answer stays."
+        "description": "What retrieve and ask responses share. Fields that have nothing to say are left out.\nA field whose emptiness is itself the answer stays."
       },
       "AnswerRoutePlan": {
         "type": "object",
@@ -1801,7 +1816,7 @@
           "documents_plus_facts",
           "section"
         ],
-        "description": "The answer contract selected for the question and its issued evidence. `hop` asks\nordered hop questions, each on the span route. `fact` delivers an\nissued fact value the question asks for, without a model call.\n`documents_plus_facts` asks for the span stating the rule a requested fact is used\nby, with the facts it applies to (, 027). `section` delivers the section\npath of an issued passage under a heading and the section's opening span, without a\nmodel call."
+        "description": "The answer contract selected for the question and its issued evidence. `hop` asks\nordered hop questions, each on the span route. `fact` delivers an\nissued fact value the question asks for, without a model call.\n`documents_plus_facts` asks for the span stating the rule a requested fact is used\nby, with the facts it applies to. `section` delivers the section\npath of an issued passage under a heading and the section's opening span, without a\nmodel call."
       },
       "HopProgress": {
         "type": "object",
@@ -1861,7 +1876,7 @@
         "required": [
           "status"
         ],
-        "description": "Whether the follow-up search ran or was skipped and why, the request citations of\nthe passages it added, and how the second reply ended. The writer's\nstatement of what is missing is never recorded: it is only a search query."
+        "description": "Whether the follow-up search ran or was skipped and why, the request citations of\nthe passages it added, and how the second reply ended. The writer's statement of\nwhat is missing is used only as a search query."
       },
       "FollowUpStatus": {
         "type": "string",
@@ -2441,193 +2456,225 @@
       "code": "request_invalid",
       "type": "invalid_request",
       "status": 400,
-      "description": "A field of the request has a bad value. The message names it."
+      "description": "A field of the request has a bad value. The message names it.",
+      "retryable": false
     },
     {
       "code": "body_not_object",
       "type": "invalid_request",
       "status": 400,
-      "description": "The request body is not a JSON object. Send an object such as {\"query\": \"...\"}."
+      "description": "The request body is not a JSON object. Send an object such as {\"query\": \"...\"}.",
+      "retryable": false
     },
     {
       "code": "query_required",
       "type": "invalid_request",
       "status": 400,
-      "description": "`query` is missing or is not text."
+      "description": "`query` is missing or is not text.",
+      "retryable": false
     },
     {
       "code": "budget_invalid",
       "type": "invalid_request",
       "status": 400,
-      "description": "`budget` is not one of instant, interactive, thorough or background."
+      "description": "`budget` is not one of instant, interactive, thorough or background.",
+      "retryable": false
     },
     {
       "code": "budget_numeric",
       "type": "invalid_request",
       "status": 400,
-      "description": "A number of milliseconds was sent. Name a budget instead."
+      "description": "A number of milliseconds was sent. Name a budget instead.",
+      "retryable": false
     },
     {
       "code": "collections_invalid",
       "type": "invalid_request",
       "status": 400,
-      "description": "`collections` is not a list of collection names."
+      "description": "`collections` is not a list of collection names.",
+      "retryable": false
     },
     {
       "code": "k_out_of_range",
       "type": "invalid_request",
       "status": 400,
-      "description": "`k` is not between 1 and 100."
+      "description": "`k` is not between 1 and 100.",
+      "retryable": false
     },
     {
       "code": "on_miss_invalid",
       "type": "invalid_request",
       "status": 400,
-      "description": "`on_miss` is not `degrade` or `fail`."
+      "description": "`on_miss` is not `degrade` or `fail`.",
+      "retryable": false
     },
     {
       "code": "history_invalid",
       "type": "invalid_request",
       "status": 400,
-      "description": "`history` is not a list of earlier turns."
+      "description": "`history` is not a list of earlier turns.",
+      "retryable": false
     },
     {
       "code": "include_invalid",
       "type": "invalid_request",
       "status": 400,
-      "description": "`include` names a field that does not exist. The message names it."
+      "description": "`include` names a field that does not exist. The message names it.",
+      "retryable": false
     },
     {
       "code": "operation_not_supported",
       "type": "invalid_request",
       "status": 400,
-      "description": "The operation was withdrawn and is no longer supported. The message names what to use instead."
+      "description": "The operation was withdrawn and is no longer supported. The message names what to use instead.",
+      "retryable": false
     },
     {
       "code": "credential_missing",
       "type": "authentication",
       "status": 401,
-      "description": "The request carries no bearer credential. Send `Authorization: Bearer <token>`."
+      "description": "The request carries no bearer credential. Send `Authorization: Bearer <token>`.",
+      "retryable": false
     },
     {
       "code": "credential_invalid",
       "type": "authentication",
       "status": 401,
-      "description": "The credential is not valid: unknown, revoked, expired or signed by another issuer."
+      "description": "The credential is not valid: unknown, revoked, expired or signed by another issuer.",
+      "retryable": false
     },
     {
       "code": "operation_denied",
       "type": "permission",
       "status": 403,
-      "description": "The caller may not perform this operation."
+      "description": "The caller may not perform this operation.",
+      "retryable": false
     },
     {
       "code": "operator_required",
       "type": "permission",
       "status": 403,
-      "description": "The operation needs operator permission."
+      "description": "The operation needs operator permission.",
+      "retryable": false
     },
     {
       "code": "delegation_missing",
       "type": "permission",
       "status": 403,
-      "description": "No delegation lets this agent act for that principal."
+      "description": "No delegation lets this agent act for that principal.",
+      "retryable": false
     },
     {
       "code": "delegation_expired",
       "type": "permission",
       "status": 403,
-      "description": "The delegation this agent named has expired."
+      "description": "The delegation this agent named has expired.",
+      "retryable": false
     },
     {
       "code": "statement_invalid",
       "type": "permission",
       "status": 403,
-      "description": "The user statement is not valid for this agent."
+      "description": "The user statement is not valid for this agent.",
+      "retryable": false
     },
     {
       "code": "not_found",
       "type": "not_found",
       "status": 404,
-      "description": "No such route, job, release, page or document that the caller may see."
+      "description": "No such route, job, release, page or document that the caller may see.",
+      "retryable": false
     },
     {
       "code": "conflict",
       "type": "conflict",
       "status": 409,
-      "description": "The state does not allow the operation yet."
+      "description": "The state does not allow the operation yet.",
+      "retryable": false
     },
     {
       "code": "version_not_reached",
       "type": "conflict",
       "status": 409,
-      "description": "The version named in `min_version` has not reached this node. Try again."
+      "description": "The version named in `min_version` has not reached this node. Try again.",
+      "retryable": true
     },
     {
       "code": "facts_disabled",
       "type": "conflict",
       "status": 409,
-      "description": "The facts layer is not turned on in this deployment."
+      "description": "The facts layer is not turned on in this deployment.",
+      "retryable": false
     },
     {
       "code": "lease_held_elsewhere",
       "type": "conflict",
       "status": 409,
-      "description": "Another node takes this journal's rows. Send them there."
+      "description": "Another node takes this journal's rows. Send them there.",
+      "retryable": false
     },
     {
       "code": "idempotency_mismatch",
       "type": "conflict",
       "status": 409,
-      "description": "The `Idempotency-Key` was used before with a different request."
+      "description": "The `Idempotency-Key` was used before with a different request.",
+      "retryable": false
     },
     {
       "code": "idempotency_in_progress",
       "type": "conflict",
       "status": 409,
-      "description": "A request with this `Idempotency-Key` is still running. Try again shortly."
+      "description": "A request with this `Idempotency-Key` is still running. Try again shortly.",
+      "retryable": true
     },
     {
       "code": "request_refused",
       "type": "unprocessable",
       "status": 422,
-      "description": "The request is well formed but what it carries was refused. The message says why."
+      "description": "The request is well formed but what it carries was refused. The message says why.",
+      "retryable": false
     },
     {
       "code": "definition_invalid",
       "type": "unprocessable",
       "status": 422,
-      "description": "The fact set, policy set or dataset does not hold together. The message lists what is wrong."
+      "description": "The fact set, policy set or dataset does not hold together. The message lists what is wrong.",
+      "retryable": false
     },
     {
       "code": "rate_limited",
       "type": "rate_limited",
       "status": 429,
-      "description": "The caller has used its allowance. `Retry-After` says how long to wait."
+      "description": "The caller has used its allowance. `retry_after_ms` says how long to wait.",
+      "retryable": true
     },
     {
       "code": "internal_error",
       "type": "internal",
       "status": 500,
-      "description": "A fault in Arien-One. The detail is in its log under the request identifier."
+      "description": "A fault in Arien-One. The detail is in its log under the request identifier.",
+      "retryable": false
     },
     {
       "code": "not_ready",
       "type": "unavailable",
       "status": 503,
-      "description": "Arien-One is starting, or something it depends on is down. Try again."
+      "description": "Arien-One is starting, or something it depends on is down. Try again.",
+      "retryable": true
     },
     {
       "code": "busy",
       "type": "unavailable",
       "status": 503,
-      "description": "The search queue is full or the request waited too long for admission. Try again after `Retry-After`."
+      "description": "The node has no admission capacity for the request. Try again after `retry_after_ms`.",
+      "retryable": true
     },
     {
       "code": "budget_missed",
       "type": "budget",
       "status": 504,
-      "description": "`on_miss` was `fail` and the request could not be completed inside its budget."
+      "description": "`on_miss` was `fail` and the request could not be completed inside its budget.",
+      "retryable": false
     }
   ]
 }

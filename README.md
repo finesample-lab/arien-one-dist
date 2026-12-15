@@ -20,20 +20,20 @@ A customer asks your assistant, "Why was my card declined yesterday?" A good ans
 
 Arien-One connects to the systems you already run and keeps up as they change, with each system's own permissions carried across:
 
-- **Files** in folders and S3-compatible buckets, including access lists already written for Kendra, Q Business or Bedrock. Scans and photos are read alongside digital files.
+- **Files** in folders and S3-compatible buckets, including access lists already written for Kendra, Q Business or Bedrock. Arien-One reads PDF, DOCX, PPTX, XLSX, XLSM, XLS, ODS, CSV, TSV, HTML, Markdown, JSON, JSON Lines, XML, plain text, source code and EML email, alongside supported scans and photos.
 - **Databases.** Postgres is built in. MySQL and MariaDB connect through a connector that follows the change log, so new rows arrive as they're committed.
 - **Business systems.** SharePoint document libraries and SAP S/4HANA or ECC, each with permissions rebuilt from the source (early access).
 - **Anything else.** Write a connector to the open connector contract, starting from one of ours, or push documents, records and events over HTTP.
 
-A source you'd rather not copy can be marked live, and Arien-One searches it in place when a question arrives. Either way there is no second database to run, your data stays in your environment, and Arien-One picks up your organization's own names, product codes and acronyms as it goes.
+A source connected through a live-query connector is searched in place when a question arrives. Either way there is no second database to run, your data stays in your environment, and Arien-One picks up your organization's own names, product codes and acronyms as it goes.
 
 ## Fast, accurate, and the same under load
 
-Measured on rc.5 on one 8-vCPU server, over ordinary HTTP from a separate client machine, with the audit record written for every request:
+Measured on rc.6 on one 8-vCPU server, over ordinary HTTP from a separate client machine, with the audit record written for every request:
 
 - **Under 10 ms at p99 for `instant` identifier lookups across a million passages**, with eight callers at once, and the right passage in the top ten every time.
 - **The right email in the top ten for 91.4% of questions** on EnronQA, a public question set over real company email. Interactive retrieval took around 50 ms at p99 for one caller and under 200 ms for eight.
-- **The same answers at one caller and at eight.** The measured retrievals returned the same passages in the same order. Under interactive HTTP load, Arien-One queues an admitted request or hands back a continuation for the same plan.
+- **The same answers at one caller and at eight.** The measured retrievals returned the same passages in the same order. Under interactive load, Arien-One queues an admitted request or hands back a continuation for the same plan.
 - **No leaks across 24,000 requests from people without access.** Every request from someone without access came back with no passages, no near misses and no facts.
 
 Not everything is fast yet. At the `instant` budget, plain-language questions use keyword search only and find much less than they do at `interactive`. We publish the misses alongside the wins.
@@ -47,7 +47,7 @@ docker run -d -p 7878:7878 \
   -e ARIEN_OWNER_TOKEN \
   -v arien-data:/var/lib/arien \
   -v "$PWD/arien.toml:/etc/arien/arien.toml:ro" \
-  ghcr.io/finesample-lab/arien-one:v0.1.0-rc.5
+  ghcr.io/finesample-lab/arien-one:v0.1.0-rc.6
 ```
 
 Your agents then call it over HTTP or MCP, on behalf of the people they serve:
@@ -111,7 +111,7 @@ Install Cosign from Sigstore, then download `release-manifest.json`, `release-ma
 signer='https://github.com/finesample-lab/arien-one-dist/.github/workflows/sign-release.yml@refs/heads/main'
 issuer='https://token.actions.githubusercontent.com'
 artifact='a-one-linux-amd64'
-release='https://github.com/finesample-lab/arien-one-dist/releases/download/v0.1.0-rc.5'
+release='https://github.com/finesample-lab/arien-one-dist/releases/download/v0.1.0-rc.6'
 curl -fsSLO "$release/release-manifest.json"
 curl -fsSLO "$release/release-manifest.json.sigstore.json"
 curl -fsSLO "$release/$artifact.sigstore.json"

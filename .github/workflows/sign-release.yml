@@ -27,9 +27,9 @@ jobs:
       packages: write
       id-token: write
     env:
-      RELEASE_TAG: v0.1.0-rc.5
+      RELEASE_TAG: v0.1.0-rc.6
       IMAGE: ghcr.io/finesample-lab/arien-one
-      IMAGE_DIGEST: sha256:5c2aa02cd4848247763dd7e60873c1b76f7b6349aae63a6c66b8a99d5f4c0d5e
+      IMAGE_DIGEST: sha256:4681cb4926221f0b89c27bba81ac324e1939304bc92aa334a22d491a3718b7ea
       SIGNER: https://github.com/finesample-lab/arien-one-dist/.github/workflows/sign-release.yml@refs/heads/main
       ISSUER: https://token.actions.githubusercontent.com
     steps:

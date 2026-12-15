@@ -104,16 +104,16 @@ Ask for more detail with `"include": ["plan", "latency", "scores"]`. The full ex
 
 ## 5. When the server is busy
 
-Arien-One keeps the plan for admitted non-streaming interactive HTTP requests. It handles load in two ways:
+Arien-One keeps the plan for admitted requests over HTTP and MCP. It handles load in two ways:
 
-- **It refuses at the door.** When its queue is full, it answers `503` with error code `busy` and a `Retry-After` header. Retry after that interval.
-- **It hands back a continuation.** An admitted non-streaming `interactive` HTTP request that cannot finish in time returns what it has so far, with `"completed": false` and a `continuation` job ID. Poll `GET /v1/jobs/{id}` with the same credential to get the finished result of the same search. Permissions are checked again when you collect it.
+- **It refuses at the door.** When the node has no admission capacity, it answers `503` with error code `busy`. Instant has no waiting slot. The body gives the wait in `retry_after_ms` and the `Retry-After` header rounds it up to seconds.
+- **It hands back a continuation.** An admitted `interactive` or `thorough` request that cannot finish in time returns what it has so far, with `"completed": false` and a `continuation` job ID. A stream carries the continuation in its final event. Poll `GET /v1/jobs/{id}` over HTTP or call `get_job` over MCP with the same credential to get the finished result of the same search. Permissions are checked again when you collect it.
 
 If your caller would rather have an error than a partial result, send `"on_miss": "fail"`.
 
 ![A request passes admission or is refused with a retry hint before search starts. An admitted request runs its full plan and either completes or returns a partial result with a continuation that collects the same search.](images/full-plan-or-a-continuation.png)
 
-The rc.5 reference run used one 8-vCPU server, a separate HTTP client and durable audit. Warm `instant` identifier lookups across a million passages took under 10 ms at p99 with eight callers. Interactive retrieval on EnronQA reached 91.4% recall@10, with p99 around 50 ms for one caller and under 200 ms for eight. The ordered evidence matched at both loads. Across 24,000 requests from people without access, no passages, closest passages or facts were returned.
+The rc.6 reference run used one 8-vCPU server, a separate HTTP client and durable audit. Warm `instant` identifier lookups across a million passages took under 10 ms at p99 with eight callers. Interactive retrieval on EnronQA reached 91.4% recall@10, with p99 around 50 ms for one caller and under 200 ms for eight. The ordered evidence matched at both loads. Across 24,000 requests from people without access, no passages, closest passages or facts were returned.
 
 ## 6. Facts
 
@@ -130,13 +130,13 @@ Facts are exact values worked out from your records at the moment of the questio
 
 ## 8. Errors
 
-Every error has one shape:
+HTTP errors and MCP tool errors carry the same fields.
 
 ```json
-{"error": {"type": "...", "code": "...", "message": "...", "request_id": "...", "doc_url": "..."}}
+{"error": {"type": "unavailable", "code": "busy", "message": "search is busy; try again shortly", "request_id": "req_example", "doc_url": "https://docs.arien.one/errors#busy", "retryable": true, "retry_after_ms": 37}}
 ```
 
-Branch on `code`. The common ones are `credential_missing` and `credential_invalid` (401), `statement_invalid` (403), `busy` (503) and `rate_limited` (429), the last two with `Retry-After`. Quote `request_id` in any support request.
+Branch on `code`. The `retryable` flag is true for `busy`, `rate_limited`, `not_ready`, `version_not_reached` and `idempotency_in_progress`. Retry only operations that are safe to repeat. `busy` (503) and `rate_limited` (429) carry the wait in `retry_after_ms`. HTTP sends `Retry-After` rounded up to whole seconds. The Python and TypeScript clients use the millisecond hint. Quote `request_id` in any support request.
 
 ## 9. MCP
 

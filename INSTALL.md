@@ -9,7 +9,7 @@ Install `curl`, Python 3 and [Cosign](https://docs.sigstore.dev/cosign/system_co
 ```sh
 (
   set -eu
-  tag=v0.1.0-rc.5
+  tag=v0.1.0-rc.6
   release="https://github.com/finesample-lab/arien-one-dist/releases/download/$tag"
   work=$(mktemp -d)
   trap 'rm -rf "$work"' EXIT

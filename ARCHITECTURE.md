@@ -51,7 +51,7 @@ flowchart LR
 ## What runs where
 
 - **One executable.** `a-one` runs ingestion, indexing, search, facts and serving. It ships for Linux on x86_64 and ARM64 and for macOS on Apple silicon, and as a container image for both Linux architectures.
-- **Models included.** The models for meaning search and for reading scans and images ship with every download and run locally. Their licences are listed in THIRD_PARTY_NOTICES. With no external model configured, ask writes extractive answers from cited sentences, inside Arien-One.
+- **Models included.** The models for meaning search and for reading scans and images ship in the release archives and container image and run locally. Their licences are listed in THIRD_PARTY_NOTICES. With no external model configured, ask writes extractive answers from cited sentences, inside Arien-One.
 - **Isolated parsing.** Documents are parsed in a child process, so a malformed file that crashes the parser leaves the process answering questions running. `serve --folder` and `serve --bucket` start the bundled OCR worker automatically. A configuration-file deployment declares its OCR worker.
 - **No outbound calls by default.** Arien-One can run with outbound networking disabled, and the offline test lane runs that way. It reaches out only to the sources, identity provider keys, storage and model endpoints you configure.
 - **External models are optional.** You can register OpenAI-compatible endpoints (OpenAI, Azure OpenAI, Vertex AI, Bedrock, local servers) or Anthropic's API for writing answers and for model-assisted search steps. Each one receives only what its clearance allows, as described below.
@@ -88,7 +88,7 @@ Permissions are enforced inside the index.
 - **Every item carries access rules.** A rule lists the labels that may read and the labels that are denied. A deny always wins.
 - **Rules come from the source when configured:** file-system permissions, bucket access lists, S3 Access Grants, a permission column in a table, SharePoint and SAP authorizations, or what a connector reports. Where a source has none, your path rules and default access apply.
 - **Unknown readers.** An item whose readers cannot be established can be held out of search or restricted to its owner, according to the source policy.
-- **Search happens inside what the caller may read.** Items with the same rules form a partition with its own row set and its own ranking statistics. Keyword and meaning search run only over the caller's visible rows, so restricted text never competes for a place in the ranking and never shapes the scores of what the caller does see. A person who can read 1% of a collection gets results ranked within that 1%.
+- **Results are ranked within what the caller should see.** Items with the same rules form a partition with its own row set and its own ranking statistics. Only visible rows can enter the ranked results. A person who can read 1% of a collection gets results ranked within that 1%.
 - **Hidden items.** Unreadable document passages stay out of search. Fact reader rules suppress values the caller should not see. Names and identifiers the caller cannot see do not influence local query expansion.
 - **Derived material inherits.** A summary of several documents is readable only by someone who can read all of them. A page an agent writes from a recorded session carries the permissions of its sources. The optional answer cache keys entries by the caller’s permission context and the cited evidence versions.
 
@@ -125,7 +125,7 @@ A release can add more: reranking of the top candidates, section navigation, rew
 
 ![The question "What's our spending limit with North Quay Supply this quarter?" with North Quay Supply marked as an entity and this quarter as a date. The plan runs keyword search, meaning search and fusion, skips section navigation and parent expansion, and uses the interactive budget.](images/one-question-one-plan.png)
 
-**4. Search and work out facts.** Searches run over the caller's visible rows. When the request names an entity and facts are configured, the facts are computed in the same request (see Facts below).
+**4. Search and work out facts.** Only rows the caller should see enter the ranked results. When the request names an entity and facts are configured, the facts are computed in the same request (see Facts below).
 
 **5. Shape the evidence.** Each passage carries its text, document, version, section path and a relevance score. Passages also carry their linked **qualifiers**, such as exceptions, amendments, definitions and notes that change what they mean, and a **precedence** note when a lower-scoring passage is placed first because it governs, such as a later amendment. Text in a document that is addressed to a model is flagged.
 
@@ -146,14 +146,14 @@ The caller picks how long it can wait. Arien-One plans the work to fit.
 
 Arien-One manages load with admission, and every response says whether its plan was reduced or will continue as a job.
 
-- **Admission.** Each node admits requests up to a limit sized from its hardware and queues the rest briefly in arrival order. A request that cannot be admitted in time gets `503` with code `busy` and a retry hint, before any planning.
-- **Continuation.** An admitted `interactive` request using the default `on_miss` behavior can return `"completed": false` and a `continuation` job when its plan needs more time. The job runs that same plan. Collection checks current permissions again.
+- **Admission.** Each node admits requests up to a limit sized from its hardware. Instant requests get an admission decision immediately. Interactive and Thorough requests can wait briefly in arrival order. A request that cannot be admitted in time gets `503` with code `busy` and a retry hint, before any planning.
+- **Continuation.** An admitted `interactive` or `thorough` request using the default `on_miss` behavior can return `"completed": false` and a `continuation` job when its plan needs more time, over HTTP or MCP, including streams. The job runs that same plan. Collection checks current permissions again.
 
 ![A request passes admission or is refused with a retry hint before search starts. An admitted request runs its full plan and either completes or returns a partial result with a continuation that collects the same search. Interactive recall@10 is 91.4% at both 1 and 8 callers, with the same ordered evidence.](images/full-plan-or-a-continuation.png)
 
-The rc.5 reference run measured non-streaming Interactive retrieval over HTTP.
+The rc.6 reference run measured non-streaming Instant and Interactive retrieval over HTTP.
 
-**Sizing:** plan on about one vCPU per concurrent `instant` caller at peak. The rc.5 reference run used one 8-vCPU server, a separate HTTP client and durable audit. Warm `instant` identifier lookups across a million passages took under 10 ms at p99 with eight callers. Interactive retrieval on EnronQA reached 91.4% recall@10, with p99 around 50 ms for one caller and under 200 ms for eight. The ordered evidence matched at both loads. Across 24,000 requests from people without access, no passages, closest passages or facts were returned.
+**Sizing:** plan on about one vCPU per concurrent `instant` caller at peak. The rc.6 reference run used one 8-vCPU server, a separate HTTP client and durable audit. Warm `instant` identifier lookups across a million passages took under 10 ms at p99 with eight callers. Interactive retrieval on EnronQA reached 91.4% recall@10, with p99 around 50 ms for one caller and under 200 ms for eight. The ordered evidence matched at both loads. Across 24,000 requests from people without access, no passages, closest passages or facts were returned.
 
 ## Facts
 
