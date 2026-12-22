@@ -30,6 +30,20 @@ We won't pursue legal action against research done in good faith under this poli
 
 Arien-One is in release candidates. Only the latest release receives security fixes. Upgrade to it before reporting, and confirm the problem is still present.
 
+### Verifying releases
+
+Starting with rc.7, fineSample signs the release manifest, executables, model pack, client packages and container image with a dedicated release key. The private key stays in our signing service. The SHA-256 of the rc.7 PEM public key is `ded9b6180eb00c5fe60edbe936e207ccc703e3b765526f48c7e83f586c20fa11`. Compare it with the fingerprint in fineSample’s DNS TXT record (`dig +short TXT _arien-release-key.finesample.com`) before you use it. Follow the installation guide to verify the signed manifest and the files you download. For containers, verify the signature on the image digest.
+
+Releases through rc.6 use the GitHub Actions signing identity listed in their installation guides. If a signature or fingerprint differs, stop installation and report the release version and file name through a private channel above.
+
+### Reproducible builds
+
+Two clean builds of each Linux executable produced byte-identical files on x86-64 and ARM64. The macOS ARM64 executable was not byte-reproducible. Apple Clang 16.0.0 chose different registers when compiling the same AWS-LC source. Use the published macOS executable’s SHA-256 as the reference.
+
+```text
+b6be48a0282d320d35dc12759a8fe5df3a74f4129af5a7059949d1ec24868eef
+```
+
 ## Scope
 
 In scope: the `a-one` executables, the container image, the model pack, `install.sh`, the Python and TypeScript clients, and the connector examples in `connectors/`.
@@ -64,6 +78,13 @@ When an AI agent acts for a named person, it sees only what that person can see,
 - **A searchable copy of your documents,** in the storage you set up. Use encrypted storage, as you would for a database.
 - **Credentials for your sources and model providers,** encrypted when you save them in Arien-One's secret store.
 - **A record of every answer:** who asked, what was searched and what evidence came back. The audit trail links records so you can check for changes.
+- **Erasing a person** makes the details encrypted with their key unreadable, while the rest of the audit record stays intact and can still be checked.
+
+### Running connectors
+
+Connectors run as the Arien-One operating system user. They inherit its environment and can read the files that user can read, including credentials and application data.
+
+On Linux, the network sandbox supports only connectors that need no network access. Networked connectors run without that sandbox. Run only trusted connector code. Isolate third-party connectors with a container network policy or a host firewall. Network rules alone leave the process’s file and environment access unchanged.
 
 ### What your team looks after
 

@@ -1,20 +1,28 @@
 # Arien-One
 
-**The context engine for company data.**
+**The context layer for AI agents.**
 
 ![Five sources flow into an index, and the events journal feeds a separate facts store. SharePoint and SAP are in early access. Ada in HR, Ben in retail banking and a voice agent for one customer each receive the items and facts their access rules allow.](images/context-for-each-reader.gif)
 
-Arien-One gives your AI agents the right context: the passages and the facts each person should see, fast enough for a live conversation, from one program you run where you choose.
+AI should understand the business it serves, from the data the business already has. You can rent the intelligence. Own the context.
 
-A customer asks your assistant, "Why was my card declined yesterday?" A good answer needs the card policy, that customer's own declines as of this minute, and nothing that belongs to anyone else. Most teams assemble that from a search index, a database query, a permission filter and a log, then do it again for the next feature. Arien-One does it in one request.
+One program in place of complex infrastructure glue, delivering permission-aware answers from your documents and live databases, wherever your data lives. Fast enough for real-time voice agents, and deep enough for long-running research.
+
+A relationship manager asks her agent, “Is Northwind Logistics still within its loan covenants?”
+
+In this example, the credit agreement requires a debt service coverage ratio of at least 1.25 at the end of each quarter. Arien-One returns the clause and the bank’s figures in one response, with a source for each. Northwind reported 1.27 in Q2. The Q3 financials are missing, so the agent can confirm that Northwind met the Q2 requirement and explain what it needs to check Q3. The manager sees only clients in her portfolio.
 
 ## What you get
 
 - **The right search for each question.** Arien-One decides how to look within the time you allow, from a few milliseconds to a few seconds. Nobody tunes it per feature.
-- **Documents and live facts in one answer.** The contract clause and the spend so far. The policy and the account's declines. Each one cited, each one current at the moment of the question.
+- **Documents and live facts in one answer.** The contract clause and the spend so far. The loan covenant and the borrower’s quarterly debt service coverage. Each one cited, each one current at the moment of the question.
 - **Each person sees only what they should.** Permissions apply inside the search, so restricted material never reaches the result. Two people can ask the same question and get two different, correct answers.
 - **Your model sees only what it should.** A customer may see their balance while the hosted model writing the reply never receives it.
 - **A record of what was known.** Every answer keeps its sources and their versions, so an authorized reviewer can see later exactly what the agent had in front of it.
+
+## Written answers are in preview
+
+`POST /v1/ask` can return a cited answer, evidence alone or an abstention. Arien-One checks every claim against its cited source before delivering it. For multi-step questions, [let your agent retrieve each step](MULTI-HOP-GUIDE.md).
 
 ## Works with the data you already have
 
@@ -29,10 +37,25 @@ A source connected through a live-query connector is searched in place when a qu
 
 ## Fast, accurate, and the same under load
 
-Measured on rc.6 on one 8-vCPU server, over ordinary HTTP from a separate client machine, with the audit record written for every request:
+We measured retrieval on Linux ARM64. The EnronQA comparisons used the qualification build without built-in OCR. The latency runs used the OCR-enabled release executable.
 
-- **Under 10 ms at p99 for `instant` identifier lookups across a million passages**, with eight callers at once, and the right passage in the top ten every time.
-- **The right email in the top ten for 91.4% of questions** on EnronQA, a public question set over real company email. Interactive retrieval took around 50 ms at p99 for one caller and under 200 ms for eight.
+On rc.7, **the right email appeared in the top ten for 94.0% of 1,000 EnronQA questions** at both one and eight concurrent callers. The same questions scored 91.4% on rc.6. Both builds searched the same 17,335 passages from five mailboxes on one 8-vCPU r7gd.2xlarge node, using Interactive over HTTP from a separate client with durable audit and default workers. Each run had 200 warm-up requests and one measured cache hit.
+
+With eight concurrent HTTP callers on one 8-vCPU Linux ARM64 node (r7gd.2xlarge), rc.7 Interactive retrieval took **160 ms at p99 on EnronQA** and **50 ms at p99 on the mixed services workload**. Both runs used durable audit, eight warm-ups and no result-cache hits. EnronQA used a separate client and 1,000 distinct questions over 17,335 passages. The services run used loopback HTTP, PostgreSQL and S3Mock on three documents. It measured 384 Interactive requests alongside 128 Instant requests.
+
+On a separate held-out set of 500 questions from 19 other mailboxes, rc.7 with default retrieval scored **90.6% recall@10** against **92.4%** for a comparator with MiniLM reranking. This serial run on one r7gd.2xlarge node covered 102,803 passages. The paired difference was −1.80 percentage points (95% interval −4.81 to +0.99). The comparison established neither a statistically significant loss nor non-inferiority within two points. The respective nDCG@10 scores were 0.7837 and 0.7895.
+
+For `instant` identifier lookups, **p99 was under 10 ms on the local NVMe reference configuration**. We ran the same 500 distinct questions over one million passages in four segments on each configuration. Each run used one 8-vCPU Linux ARM64 node, eight concurrent HTTP callers from a separate c6g.large in the same availability zone, production worker defaults and durable audit. We excluded eight warm-ups and recorded no result-cache hits.
+
+| rc.7 configuration | HTTP p99 | Exact top ten |
+|---|---:|---:|
+| r7gd.2xlarge, local NVMe | 3.18 ms | 500/500 |
+| r7g.2xlarge, encrypted gp3, 3,000 IOPS and 125 MiB/s | 12.35 ms | 500/500 |
+
+Both runs stayed under 15 ms at p99. Every top ten matched exhaustive scoring, including score bits and tie order. The gp3 run used one initialized 120 GiB volume for the index, journal, jobs and audit log.
+
+Other measurements on rc.6 used one node with 8 vCPUs, HTTP from a separate client and an audit record for every request:
+
 - **The same answers at one caller and at eight.** The measured retrievals returned the same passages in the same order. Under interactive load, Arien-One queues an admitted request or hands back a continuation for the same plan.
 - **No leaks across 24,000 requests from people without access.** Every request from someone without access came back with no passages, no near misses and no facts.
 
@@ -47,7 +70,7 @@ docker run -d -p 7878:7878 \
   -e ARIEN_OWNER_TOKEN \
   -v arien-data:/var/lib/arien \
   -v "$PWD/arien.toml:/etc/arien/arien.toml:ro" \
-  ghcr.io/finesample-lab/arien-one:v0.1.0-rc.6
+  ghcr.io/finesample-lab/arien-one:v0.1.0-rc.7
 ```
 
 Your agents then call it over HTTP or MCP, on behalf of the people they serve:
@@ -56,7 +79,7 @@ Your agents then call it over HTTP or MCP, on behalf of the people they serve:
 curl -s https://arien.acme.com/v1/retrieve \
   -H "Authorization: Bearer $AGENT_TOKEN" \
   -H "Arien-User-Statement: $STATEMENT" \
-  -d '{"query": "why was my card declined yesterday", "entity": {"type": "account", "id": "acc_51d0"}}'
+  -d '{"query": "Is Northwind Logistics still within its loan covenants?", "entity": {"type": "borrower", "id": "northwind-logistics"}}'
 ```
 
 The [HTTP guide](HTTP-GUIDE.md) covers configuration, the three ways a caller proves who it is, time budgets, behaviour under load, facts and the audit record. The public integration interface is described in [openapi.json](openapi.json).
@@ -78,7 +101,7 @@ printf '# Office\n\nThe office opens at 8am on weekdays.\n' > demo/public/office
 a-one serve --folder ./demo --readers 'hr/**=group:hr' --readers 'public/**=group:everyone'
 ```
 
-In a second terminal, ask as the owner, then as Ada, who is in `everyone` but not in `hr`:
+In a second terminal, try the preview as the owner, then as Ada, who is in `everyone` but not in `hr`:
 
 ```bash
 curl -s localhost:7878/v1/ask -H "Authorization: Bearer $(cat arien-data/owner.token)" \
@@ -91,7 +114,7 @@ curl -s localhost:7878/v1/ask -H "Authorization: Bearer $(cat arien-data/dev/ada
 
 The owner gets the pay date, with a citation to `hr/payroll.md`. Ada gets no answer, and no hint that a payroll file exists. Same question, different person, nothing leaked.
 
-Every release is signed, and the steps to verify a download are at the end of this page. On macOS, Gatekeeper may ask you to approve `a-one` the first time you run a downloaded copy, because the macOS build carries a Sigstore signature but not yet an Apple Developer ID.
+Follow the [installation guide](INSTALL.md) to verify your download. The macOS binary is signed with fineSample’s release key and is not notarized by Apple. The guide also covers the first launch through Gatekeeper.
 
 ## Who it is for
 
@@ -105,30 +128,17 @@ See [LICENSE.md](LICENSE.md) for the licence terms. The open-source components a
 
 ## Verify a release download
 
-Install Cosign from Sigstore, then download `release-manifest.json`, `release-manifest.json.sigstore.json`, your executable, and its matching `.sigstore.json` bundle from the same release. You can verify the OCI archive with the same command by setting `artifact=arien-one.oci.tar`. [Cosign installation](https://docs.sigstore.dev/cosign/system_config/installation/)
-
-```sh
-signer='https://github.com/finesample-lab/arien-one-dist/.github/workflows/sign-release.yml@refs/heads/main'
-issuer='https://token.actions.githubusercontent.com'
-artifact='a-one-linux-amd64'
-release='https://github.com/finesample-lab/arien-one-dist/releases/download/v0.1.0-rc.6'
-curl -fsSLO "$release/release-manifest.json"
-curl -fsSLO "$release/release-manifest.json.sigstore.json"
-curl -fsSLO "$release/$artifact.sigstore.json"
-cosign verify-blob --bundle release-manifest.json.sigstore.json \
-  --certificate-identity "$signer" --certificate-oidc-issuer "$issuer" release-manifest.json
-cosign verify-blob --bundle "$artifact.sigstore.json" \
-  --certificate-identity "$signer" --certificate-oidc-issuer "$issuer" "$artifact"
-```
-
-The authenticated manifest records the byte counts and SHA-256 digests for the binaries, their inventories, and the OCI archive. It also records the index digest for the container. Compare the manifest's tag with the release you selected.
+Use the [rc.7 installation guide](INSTALL.md#verify-and-install-rc7) to check the fineSample public key, verify the signed manifest and match the executable and scan model pack to it. The [security policy](SECURITY.md#verifying-releases) lists the key fingerprint. For older downloads, follow the [rc.6 verification instructions](https://github.com/finesample-lab/arien-one-dist/blob/v0.1.0-rc.6/INSTALL.md).
 
 ## Verify the registry image
 
-Use the exact digest in the signed manifest to verify and pull the image. Docker selects the platform from the two-architecture index.
+Use the verified [release key](arien-release.pem) and the signed manifest from the same release. Confirm the manifest tag is `v0.1.0-rc.7` before you use its image digest. With Cosign, jq and Docker installed, run these commands from the directory containing both files.
 
 ```sh
-image=$(jq -r '.image.repository + "@" + .image.digest' release-manifest.json)
-cosign verify --certificate-identity "$signer" --certificate-oidc-issuer "$issuer" "$image"
-docker pull "$image"
+(
+  set -eu
+  image=$(jq -er 'select(.tag == "v0.1.0-rc.7") | .image.repository + "@" + .image.digest' release-manifest.json)
+  cosign verify --key arien-release.pem "$image"
+  docker pull "$image"
+)
 ```

@@ -326,7 +326,80 @@
               }
             }
           }
-        }
+        },
+        "description": "For a reportable issuance, send use_for=report and 1 to 64 questions with unique IDs. Reporting requires permission. Read-only state is the default and accepts no questions. Save issuance, state_hash and expires_ms (Unix milliseconds). Inspect state.incomplete, state.issues and the evidence before deciding."
+      }
+    },
+    "/v1/decisions": {
+      "post": {
+        "operationId": "decisions",
+        "summary": "Record the caller's outcome against a state issued for reporting.",
+        "tags": [
+          "builder"
+        ],
+        "responses": {
+          "200": {
+            "description": "The report is recorded or the same receipt was found on an authorized retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DecisionReportResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "request_invalid. Check the state hash, operation key, model revision and complete set of typed outcomes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found. The issuance is unavailable to this caller on this node, including after expiry or a change of authority.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "conflict. This issuance and operation key already identify a different valid report.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, in the envelope every failure uses.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionRequest"
+              }
+            }
+          }
+        },
+        "description": "The reporting window ends at expires_ms, at most 15 minutes after issuance. Send the report as the original recipient with the same tenant, application, delegation and access scope. Permission and input versions are checked on each attempt. Retry the same report using operation_key while the issuance is valid. Idempotency-Key has no effect. The audit records the caller's attribution before success. An authorized operator can reconstruct the evidence state and confirm its hash, and replay never reruns the caller's decision. Send reports and retries to the issuing node. A restore can leave the receipt unavailable. Replay inputs have no guaranteed minimum retention period. Concurrent permission changes across nodes can interrupt reporting."
       }
     },
     "/v1/facts": {
@@ -1163,6 +1236,17 @@
               }
             ],
             "description": "The entity the request is about, where the facts layer is on."
+          },
+          "historical": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HistoricalFactsRequest"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An explicit journal position for the facts attached to the query."
           }
         },
         "required": [
@@ -1254,6 +1338,39 @@
           "id"
         ]
       },
+      "HistoricalFactsRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "journal": {
+            "type": "string"
+          },
+          "sequence": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "from": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "RFC 3339, inclusive. Omit both bounds on a query to read the date range in its text."
+          },
+          "to": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "RFC 3339, exclusive."
+          }
+        },
+        "required": [
+          "journal",
+          "sequence"
+        ],
+        "description": "The journal position and independent effective bounds for a historical fact."
+      },
       "RetrieveResponse": {
         "type": "object",
         "properties": {
@@ -1274,7 +1391,17 @@
               "boolean",
               "null"
             ],
-            "description": "False when the response is an Interactive checkpoint. A finished poll reports true."
+            "description": "False for a checkpoint, true for a completed admitted search on either delivery path."
+          },
+          "input_versions": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Pinned collection versions used by the completed admitted search."
           },
           "continuation": {
             "type": [
@@ -1549,7 +1676,17 @@
               "boolean",
               "null"
             ],
-            "description": "False when the response is an Interactive checkpoint. A finished poll reports true."
+            "description": "False for a checkpoint, true for a completed admitted search on either delivery path."
+          },
+          "input_versions": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Pinned collection versions used by the completed admitted search."
           },
           "continuation": {
             "type": [
@@ -2211,6 +2348,178 @@
         ],
         "description": "Decimal strings retain the exact digits supplied by the adapter, including trailing\nzeroes. JSON numbers are also admitted at the runtime JSON reader's precision."
       },
+      "DecisionRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "issuance": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Copy issuance from the reportable state response."
+          },
+          "state_hash": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Copy state_hash from the same response."
+          },
+          "operation_key": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Choose 1 to 128 UTF-8 bytes per report. Reuse the same key and body for retries of this issuance."
+          },
+          "model": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Name the model or rule that produced the outcome, up to 256 UTF-8 bytes."
+          },
+          "model_revision": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Use a fixed revision of up to 256 UTF-8 bytes. Wildcards and floating tags such as latest or stable are invalid."
+          },
+          "outcomes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportedOutcome"
+            },
+            "minItems": 1,
+            "maxItems": 64,
+            "description": "Supply one outcome per issued question ID. Any invalid entry rejects the entire report."
+          },
+          "operation": {
+            "type": "string",
+            "const": "report"
+          }
+        },
+        "required": [
+          "operation",
+          "issuance",
+          "state_hash",
+          "operation_key",
+          "model",
+          "model_revision",
+          "outcomes"
+        ]
+      },
+      "ReportedOutcome": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "question_id": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "const": "answered"
+              },
+              "value": {
+                "type": [
+                  "boolean",
+                  "number",
+                  "string"
+                ],
+                "description": "Use a Boolean, a listed choice or a score within the issued scale. Decimal strings preserve exact digits."
+              },
+              "probabilities": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/OriginalProbabilities"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "question_id",
+              "status",
+              "value"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "question_id": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "abstained",
+                  "refused"
+                ]
+              },
+              "value": {
+                "type": "null"
+              },
+              "probabilities": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "question_id",
+              "status"
+            ]
+          }
+        ]
+      },
+      "OriginalProbabilities": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "p_yes": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportedNumber"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportedNumber"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "distribution": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ProbabilityBin"
+            }
+          }
+        },
+        "description": "Optional on answered outcomes. Probabilities range from 0 to 1. Use p_yes only for yes_no. A distribution must cover every option or discrete level once and sum to 1 within 0.000001. Its yes entry must agree with p_yes when both are present."
+      },
+      "ProbabilityBin": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "option": {
+            "type": "string",
+            "description": "Choice label, `yes`/`no`, or an exact decimal level of the question's scale."
+          },
+          "probability": {
+            "$ref": "#/components/schemas/ReportedNumber"
+          }
+        },
+        "required": [
+          "option",
+          "probability"
+        ]
+      },
       "ExplainResponse": {
         "type": "object",
         "properties": {
@@ -2377,6 +2686,17 @@
             "description": "`\"now\"`, `{\"event\": id}` or `{\"proposed\": {\"source\", \"row\"}}`. Defaults to now.",
             "default": null
           },
+          "historical": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HistoricalIntervalRequest"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Explicit historical journal read with both RFC 3339 bounds and one fact set.\nIt cannot be combined with `as_of`."
+          },
           "budget": {
             "anyOf": [
               {
@@ -2392,6 +2712,35 @@
         "required": [
           "entity"
         ]
+      },
+      "HistoricalIntervalRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "journal": {
+            "type": "string"
+          },
+          "sequence": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "from": {
+            "type": "string",
+            "description": "RFC 3339, inclusive."
+          },
+          "to": {
+            "type": "string",
+            "description": "RFC 3339, exclusive."
+          }
+        },
+        "required": [
+          "journal",
+          "sequence",
+          "from",
+          "to"
+        ],
+        "description": "A journal read at an explicit position and effective interval."
       },
       "FactsResponse": {
         "type": "object",
@@ -2448,6 +2797,39 @@
           "fact_set",
           "hash"
         ]
+      },
+      "DecisionReportResponse": {
+        "type": "object",
+        "required": [
+          "api_version",
+          "receipt"
+        ],
+        "properties": {
+          "api_version": {
+            "type": "string",
+            "const": "1"
+          },
+          "receipt": {
+            "type": "object",
+            "required": [
+              "issuance",
+              "decision",
+              "attribution"
+            ],
+            "properties": {
+              "issuance": {
+                "type": "string"
+              },
+              "decision": {
+                "type": "string"
+              },
+              "attribution": {
+                "type": "string",
+                "const": "caller_reported"
+              }
+            }
+          }
+        }
       }
     }
   },

@@ -66,7 +66,7 @@ Your source systems remain the source of truth. You choose where Arien-One runs,
 | Business facts | A journal of the events and state changes you supply or sync, and your definitions of facts such as posted spend. | On the next computation, which names the journal position it read. |
 | Live sources | Audit references for passages delivered on each request. A live-query connector searches in place using the caller's identity and effective labels. | When the question arrives. |
 
-**Sources supported today:** folders, S3 and S3-compatible buckets (including access lists written for Kendra, Q Business or Bedrock), Postgres, and documents, records and events pushed over HTTP. On AWS, S3 Access Grants work with configured IAM Identity Center directory grantees. MySQL and MariaDB use a separate connector process. SharePoint document libraries and SAP S/4HANA or ECC have early-access sync connectors tested against stand-ins. You can write a connector to the open connector contract.
+**Sources supported today:** folders, S3 and S3-compatible buckets (including access lists written for Kendra, Q Business or Bedrock), Postgres, MySQL and MariaDB (through a separate connector process), SharePoint document libraries and SAP S/4HANA or ECC (early access), and documents, records and events pushed over HTTP. On AWS, S3 Access Grants work with configured IAM Identity Center directory grantees. SharePoint and SAP connectors are early access and haven't yet been proven against production systems. You can write a connector to the open connector contract.
 
 **Durable storage** is a local folder or object storage on S3, Google Cloud Storage or Azure Blob Storage. A query node keeps a local cache and reloads missing segments from storage.
 
@@ -139,7 +139,7 @@ The caller picks how long it can wait. Arien-One plans the work to fit.
 
 | Budget | Target | Typical use |
 | --- | --- | --- |
-| `instant` | 10 ms goal. At one million warm passages and eight callers, the release gates are 15 ms p99 and 25 ms maximum. | Identifier lookups, autocomplete, each turn of a voice call |
+| `instant` | 10 ms goal on local NVMe. At one million warm passages and eight callers, Instant has targets of 15 ms p99 and 25 ms maximum. | Identifier lookups, autocomplete, each turn of a voice call |
 | `interactive` | 300 ms | Chat and voice replies. The default |
 | `thorough` | 5 s | Multi-step questions where accuracy matters more than speed |
 | `background` | 5 min | Reports and batch work, collected as a job |
@@ -149,11 +149,26 @@ Arien-One manages load with admission, and every response says whether its plan 
 - **Admission.** Each node admits requests up to a limit sized from its hardware. Instant requests get an admission decision immediately. Interactive and Thorough requests can wait briefly in arrival order. A request that cannot be admitted in time gets `503` with code `busy` and a retry hint, before any planning.
 - **Continuation.** An admitted `interactive` or `thorough` request using the default `on_miss` behavior can return `"completed": false` and a `continuation` job when its plan needs more time, over HTTP or MCP, including streams. The job runs that same plan. Collection checks current permissions again.
 
+The audit receipt is durable when a partial result goes out. The node then saves the continuation job. A crash in between can lose the job. In that case the poll tells the caller to resubmit the original request.
+
 ![A request passes admission or is refused with a retry hint before search starts. An admitted request runs its full plan and either completes or returns a partial result with a continuation that collects the same search. Interactive recall@10 is 91.4% at both 1 and 8 callers, with the same ordered evidence.](images/full-plan-or-a-continuation.png)
 
 The rc.6 reference run measured non-streaming Instant and Interactive retrieval over HTTP.
 
-**Sizing:** plan on about one vCPU per concurrent `instant` caller at peak. The rc.6 reference run used one 8-vCPU server, a separate HTTP client and durable audit. Warm `instant` identifier lookups across a million passages took under 10 ms at p99 with eight callers. Interactive retrieval on EnronQA reached 91.4% recall@10, with p99 around 50 ms for one caller and under 200 ms for eight. The ordered evidence matched at both loads. Across 24,000 requests from people without access, no passages, closest passages or facts were returned.
+**Sizing:** plan on about one vCPU per concurrent `instant` caller at peak.
+
+For `instant` identifier lookups, **p99 was under 10 ms on the local NVMe reference configuration**. We ran the same 500 distinct questions over one million passages in four segments on each configuration. Each run used one 8-vCPU Linux ARM64 node, eight concurrent HTTP callers from a separate c6g.large in the same availability zone, production worker defaults and durable audit. We excluded eight warm-ups and recorded no result-cache hits.
+
+| rc.7 configuration | HTTP p99 | Exact top ten |
+|---|---:|---:|
+| r7gd.2xlarge, local NVMe | 3.18 ms | 500/500 |
+| r7g.2xlarge, encrypted gp3, 3,000 IOPS and 125 MiB/s | 12.35 ms | 500/500 |
+
+Both runs stayed under 15 ms at p99. Every top ten matched exhaustive scoring, including score bits and tie order. The gp3 run used one initialized 120 GiB volume for the index, journal, jobs and audit log.
+
+In a separate reference run on the r7gd.2xlarge with local NVMe, eight concurrent HTTP callers issued 1,000 distinct identifier lookups over the same million passages. After eight excluded warm-ups, with durable audit and no cache hits, p99 was 4.01 ms and the correct passage appeared in the top ten for every lookup. The denied caller received no passages, closest passages or facts in 24,000 requests.
+
+With eight concurrent HTTP callers on one 8-vCPU Linux ARM64 node (r7gd.2xlarge), rc.7 Interactive retrieval took **160 ms at p99 on EnronQA** and **50 ms at p99 on the mixed services workload**. Both runs used durable audit, eight warm-ups and no result-cache hits. EnronQA used a separate client and 1,000 distinct questions over 17,335 passages. The services run used loopback HTTP, PostgreSQL and S3Mock on three documents. It measured 384 Interactive requests alongside 128 Instant requests.
 
 ## Facts
 
