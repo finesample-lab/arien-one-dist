@@ -53,7 +53,8 @@ flowchart LR
 - **One executable.** `a-one` runs ingestion, indexing, search, facts and serving. It ships for Linux on x86_64 and ARM64 and for macOS on Apple silicon, and as a container image for both Linux architectures.
 - **Models included.** The models for meaning search and for reading scans and images ship in the release archives and container image and run locally. Their licences are listed in THIRD_PARTY_NOTICES. With no external model configured, ask writes extractive answers from cited sentences, inside Arien-One.
 - **Isolated parsing.** Documents are parsed in a child process, so a malformed file that crashes the parser leaves the process answering questions running. `serve --folder` and `serve --bucket` start the bundled OCR worker automatically. A configuration-file deployment declares its OCR worker.
-- **No outbound calls by default.** Arien-One can run with outbound networking disabled, and the offline test lane runs that way. It reaches out only to the sources, identity provider keys, storage and model endpoints you configure.
+- **Isolated connectors.** Each external connector runs in isolation by default. You choose which files it can read, which credentials it receives and which destinations it can reach. If Arien-One cannot provide that isolation, the connector stays stopped.
+- **No outbound calls by default.** Arien-One can run with outbound networking disabled. It reaches out only to the sources, identity provider keys, storage and model endpoints you configure.
 - **External models are optional.** You can register OpenAI-compatible endpoints (OpenAI, Azure OpenAI, Vertex AI, Bedrock, local servers) or Anthropic's API for writing answers and for model-assisted search steps. Each one receives only what its clearance allows, as described below.
 
 ## Where the data lives
@@ -77,7 +78,11 @@ Protected requests carry a credential. Arien-One never takes identity or permiss
 - **People** sign in through your identity provider. Their groups become labels such as `group:finance`, and a verified email can become a label too. Operator and validator rights come from named groups, and by default one person cannot hold both.
 - **Services and connectors** have their own credentials, issued and rotated by the operator.
 - **Agents acting for many people**, such as a voice agent serving a bank's customers, present their own credential plus a short-lived statement signed by your system that names the person and their labels. While it lasts, the agent reads as that person under the applicable policy. The operator caps the labels and groups that may be granted to each agent.
-- **MCP clients** can sign in with OAuth or use a bearer credential. MCP exposes selected runtime operations.
+- **MCP clients** let each person sign in through your identity provider. The same access rules apply whether they ask through an agent or your application.
+
+With an identity provider configured, the owner token works only on admin routes. Services and agents need a signed user statement or a registered delegation to read on someone’s behalf.
+
+When you revoke someone in Arien-One, the server that receives the request refuses their existing credentials on the next call. The other nodes follow within seconds.
 
 ## Who may read what
 
@@ -100,7 +105,7 @@ Permissions are enforced inside the index.
 
 1. **Parse.** PDF, Word (`.docx`), PowerPoint (`.pptx`), spreadsheets (`.xlsx`, `.xlsm`, `.xls`, `.ods`), CSV, TSV, HTML, Markdown, JSON, XML, plain text, code and email (`.eml`). The built-in OCR worker handles scans and PNG, JPEG, TIFF, BMP and WebP images. Legacy Word (`.doc`) requires a converter and Outlook (`.msg`, `.pst`) requires a layout worker. Extracted documents use typed blocks in reading order, with position anchors, page numbers where available, and headings, lists and tables where the parser recovers them. A file that cannot be parsed is reported with its reason, not silently skipped.
 2. **Split and label.** The document is split into passages that follow its sections, and each passage keeps its headings, its source version and its access rules. Table rows stay with their headers.
-3. **Index.** Passages are written into immutable segments with a keyword index and vectors for meaning search. A manifest then publishes the set of segments that belong together, so a query always sees a complete version of a document. During a contract update, a reader gets either the old contract or the new one, each with its own citation.
+3. **Index.** Arien-One reserves capacity for questions and uses every core it can spare to index passages, within the memory available. You can cap this work with `embedding.passage_workers`. Passages are written into immutable segments with a keyword index and vectors for meaning search. A manifest then publishes the set of segments that belong together, so a query always sees a complete version of a document. During a contract update, a reader gets either the old contract or the new one, each with its own citation.
 4. **Publish in stages.** A new document appears in keyword search as soon as its text is indexed, and in meaning search once its vectors are ready.
 5. **Learn the vocabulary.** As data syncs, Arien-One builds dictionaries of your customer names, product codes, account identifiers and house terms, so a question in your own language finds the right records.
 
@@ -125,7 +130,7 @@ A release can add more: reranking of the top candidates, section navigation, rew
 
 ![The question "What's our spending limit with North Quay Supply this quarter?" with North Quay Supply marked as an entity and this quarter as a date. The plan runs keyword search, meaning search and fusion, skips section navigation and parent expansion, and uses the interactive budget.](images/one-question-one-plan.png)
 
-**4. Search and work out facts.** Only rows the caller should see enter the ranked results. When the request names an entity and facts are configured, the facts are computed in the same request (see Facts below).
+**4. Search and work out facts.** At startup, Arien-One opens a pool of connectors for each live source. A live search uses one of them to query the source on the caller’s behalf. Only rows the caller should see enter the ranked results. When the request names an entity and facts are configured, the facts are computed in the same request (see Facts below).
 
 **5. Shape the evidence.** Each passage carries its text, document, version, section path and a relevance score. Passages also carry their linked **qualifiers**, such as exceptions, amendments, definitions and notes that change what they mean, and a **precedence** note when a lower-scoring passage is placed first because it governs, such as a later amendment. Text in a document that is addressed to a model is flagged.
 
@@ -143,6 +148,8 @@ The caller picks how long it can wait. Arien-One plans the work to fit.
 | `interactive` | 300 ms | Chat and voice replies. The default |
 | `thorough` | 5 s | Multi-step questions where accuracy matters more than speed |
 | `background` | 5 min | Reports and batch work, collected as a job |
+
+`instant` skips live sources, even for an exact lookup. At longer budgets, the time spent waiting for a free connector and for the source to reply counts against the same budget. If Arien-One skips a source or runs out of time, `not_searched` names the source, its collection and the reason. The caller can tell which sources still need checking even when the search returns no matches.
 
 Arien-One manages load with admission, and every response says whether its plan was reduced or will continue as a job.
 
@@ -166,7 +173,7 @@ For `instant` identifier lookups, **p99 was under 10 ms on the local NVMe refere
 
 Both runs stayed under 15 ms at p99. Every top ten matched exhaustive scoring, including score bits and tie order. The gp3 run used one initialized 120 GiB volume for the index, journal, jobs and audit log.
 
-In a separate reference run on the r7gd.2xlarge with local NVMe, eight concurrent HTTP callers issued 1,000 distinct identifier lookups over the same million passages. After eight excluded warm-ups, with durable audit and no cache hits, p99 was 4.01 ms and the correct passage appeared in the top ten for every lookup. The denied caller received no passages, closest passages or facts in 24,000 requests.
+In a separate reference run on the r7gd.2xlarge with local NVMe, eight concurrent HTTP callers issued 1,000 distinct identifier lookups over the same million passages. After eight excluded warm-ups, with durable audit and no cache hits, p99 was 4.01 ms and the correct passage appeared in the top ten for every lookup.
 
 With eight concurrent HTTP callers on one 8-vCPU Linux ARM64 node (r7gd.2xlarge), rc.7 Interactive retrieval took **160 ms at p99 on EnronQA** and **50 ms at p99 on the mixed services workload**. Both runs used durable audit, eight warm-ups and no result-cache hits. EnronQA used a separate client and 1,000 distinct questions over 17,335 passages. The services run used loopback HTTP, PostgreSQL and S3Mock on three documents. It measured 384 Interactive requests alongside 128 Instant requests.
 
@@ -250,7 +257,7 @@ With shared journals, nodes also follow committed fact and audit records in shar
 
 ## Interfaces
 
-- **HTTP** for applications and operators. The [OpenAPI specification](openapi.json) describes the public interface.
+- **HTTP** for applications and operators. Arien-One can serve the API and MCP over HTTPS and pick up renewed certificates without a restart. Your load balancer can also handle TLS. The [OpenAPI specification](openapi.json) describes the public interface.
 - **MCP** at `/mcp` for agents, with OAuth sign-in. The default tools are `search`, `ask`, `get_job`, `state`, `explain_route`, `list_sources` and `document_status`, plus `get_facts` when facts are enabled.
 - **Clients** for Python and TypeScript, generated from the same specification, which retry `busy` responses to retrieve and ask automatically.
 

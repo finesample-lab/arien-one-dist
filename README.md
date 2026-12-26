@@ -20,6 +20,21 @@ In this example, the credit agreement requires a debt service coverage ratio of 
 - **Your model sees only what it should.** A customer may see their balance while the hosted model writing the reply never receives it.
 - **A record of what was known.** Every answer keeps its sources and their versions, so an authorized reviewer can see later exactly what the agent had in front of it.
 
+## Built for the agents your people already use
+
+MCP clients connect to Arien-One directly. Each person signs in through your identity provider and sees only what they're allowed to see. Revoke someone, and every server refuses them within seconds. Agents serving customers outside your directory send a short signed statement naming the person they act for.
+
+[Set up permissions with Microsoft Entra ID](IDENTITY-GUIDE.md).
+
+For multi-step research, your agent's model chooses each next step, and Arien-One answers each search within its time budget. The investigation stays fast, and every step is checked against the person's access.
+
+## What makes it different
+
+- **Hidden documents never shape your results.** Ranking is computed only from what each person can read, so restricted material can't shift a result or hint that it exists.
+- **Fast and exact together.** A lookup by code across a million passages comes back in a few milliseconds and matches an exhaustive search exactly.
+- **Load never changes the answer.** A busy server says so and asks the caller to retry, so a busy hour never quietly changes what an agent is told.
+- **Your servers, your choice of model.** Arien-One runs on ordinary CPUs beside your data, with its own models for understanding documents and deciding how to search. Your agents can use any frontier model and switch whenever they like.
+
 ## Written answers are in preview
 
 `POST /v1/ask` can return a cited answer, evidence alone or an abstention. Arien-One checks every claim against its cited source before delivering it. For multi-step questions, [let your agent retrieve each step](MULTI-HOP-GUIDE.md).
@@ -33,11 +48,11 @@ Arien-One connects to the systems you already run and keeps up as they change, w
 - **Business systems.** SharePoint document libraries and SAP S/4HANA or ECC, each with permissions rebuilt from the source (early access).
 - **Anything else.** Write a connector to the open connector contract, starting from one of ours, or push documents, records and events over HTTP.
 
-A source connected through a live-query connector is searched in place when a question arrives. Either way there is no second database to run, your data stays in your environment, and Arien-One picks up your organization's own names, product codes and acronyms as it goes.
+At the interactive budget, Arien-One can search a live source in place. Instant searches skip live sources. The response names skipped sources in `not_searched`. Either way there is no second database to run, your data stays in your environment, and Arien-One picks up your organization's own names, product codes and acronyms as it goes.
 
 ## Fast, accurate, and the same under load
 
-We measured retrieval on Linux ARM64. The EnronQA comparisons used the qualification build without built-in OCR. The latency runs used the OCR-enabled release executable.
+We measured retrieval on Linux ARM64. The rc.7 EnronQA figures are for retrieval without built-in OCR. The rc.7 latency figures include built-in OCR.
 
 On rc.7, **the right email appeared in the top ten for 94.0% of 1,000 EnronQA questions** at both one and eight concurrent callers. The same questions scored 91.4% on rc.6. Both builds searched the same 17,335 passages from five mailboxes on one 8-vCPU r7gd.2xlarge node, using Interactive over HTTP from a separate client with durable audit and default workers. Each run had 200 warm-up requests and one measured cache hit.
 
@@ -57,21 +72,26 @@ Both runs stayed under 15 ms at p99. Every top ten matched exhaustive scoring, i
 Other measurements on rc.6 used one node with 8 vCPUs, HTTP from a separate client and an audit record for every request:
 
 - **The same answers at one caller and at eight.** The measured retrievals returned the same passages in the same order. Under interactive load, Arien-One queues an admitted request or hands back a continuation for the same plan.
-- **No leaks across 24,000 requests from people without access.** Every request from someone without access came back with no passages, no near misses and no facts.
+- **Access applies to every result.** People without access receive no passages, near misses or facts.
 
 Not everything is fast yet. At the `instant` budget, plain-language questions use keyword search only and find much less than they do at `interactive`. We publish the misses alongside the wins.
 
 ## Run it on your infrastructure
 
-Arien-One ships as one container for Linux on x86_64 and ARM64. Give it a persistent volume, the owner token from your secret store, and a configuration file naming your sources and your identity provider:
+[What changed in rc.7.1](release-notes/v0.1.0-rc.7.1.md) · [Upgrade an existing deployment](UPGRADE-rc.7.1.md)
+
+This Linux x86_64 or ARM64 example uses a load balancer on the same host to terminate HTTPS. Mount the owner token from your secret store and supply a configuration file naming your sources and identity provider.
 
 ```bash
-docker run -d -p 7878:7878 \
-  -e ARIEN_OWNER_TOKEN \
+docker run -d -p 127.0.0.1:7878:7878 \
+  -e ARIEN_OWNER_TOKEN_FILE=/run/secrets/owner -e ARIEN_ALLOW_PLAIN_HTTP=1 \
+  -v "$PWD/owner.token:/run/secrets/owner:ro" \
   -v arien-data:/var/lib/arien \
   -v "$PWD/arien.toml:/etc/arien/arien.toml:ro" \
-  ghcr.io/finesample-lab/arien-one:v0.1.0-rc.7
+  ghcr.io/finesample-lab/arien-one:v0.1.0-rc.7.1
 ```
+
+`ARIEN_ALLOW_PLAIN_HTTP=1` serves plain HTTP inside the container for a load balancer in front that handles HTTPS. To serve HTTPS from the container instead, add a `[tls]` section with your certificate and key to `arien.toml` and leave the variable out.
 
 Your agents then call it over HTTP or MCP, on behalf of the people they serve:
 
@@ -118,7 +138,7 @@ Follow the [installation guide](INSTALL.md) to verify your download. The macOS b
 
 ## Who it is for
 
-Arien-One fits organizations that run their own infrastructure, keep their data in place, and are putting agents in front of many people: customers, members, staff across departments. Banking, payments, insurance and procurement are the first uses we designed for.
+Organisations that keep their data in place and put agents in front of many people: customers, members, citizens and staff. Banks, insurers and payment companies, power utilities, government departments and software platforms are among the first.
 
 ## Licence
 
@@ -128,17 +148,19 @@ See [LICENSE.md](LICENSE.md) for the licence terms. The open-source components a
 
 ## Verify a release download
 
-Use the [rc.7 installation guide](INSTALL.md#verify-and-install-rc7) to check the fineSample public key, verify the signed manifest and match the executable and scan model pack to it. The [security policy](SECURITY.md#verifying-releases) lists the key fingerprint. For older downloads, follow the [rc.6 verification instructions](https://github.com/finesample-lab/arien-one-dist/blob/v0.1.0-rc.6/INSTALL.md).
+Use the [rc.7.1 installation guide](INSTALL.md#verify-and-install-rc71) to check the fineSample public key, verify the signed manifest and match the executable and scan model pack to it. The [security policy](SECURITY.md#verifying-releases) lists the key fingerprint. For older downloads, follow the [rc.6 verification instructions](https://github.com/finesample-lab/arien-one-dist/blob/v0.1.0-rc.6/INSTALL.md).
 
 ## Verify the registry image
 
-Use the verified [release key](arien-release.pem) and the signed manifest from the same release. Confirm the manifest tag is `v0.1.0-rc.7` before you use its image digest. With Cosign, jq and Docker installed, run these commands from the directory containing both files.
+Use the verified [release key](arien-release.pem) and the signed manifest from the same release. Confirm the manifest tag is `v0.1.0-rc.7.1` before you use its image digest. With Cosign, jq and Docker installed, run these commands from the directory containing both files.
 
 ```sh
 (
   set -eu
-  image=$(jq -er 'select(.tag == "v0.1.0-rc.7") | .image.repository + "@" + .image.digest' release-manifest.json)
+  image=$(jq -er 'select(.tag == "v0.1.0-rc.7.1") | .image.repository + "@" + .image.digest' release-manifest.json)
   cosign verify --key arien-release.pem "$image"
   docker pull "$image"
 )
 ```
+
+For connectors in containers, use the [connector profiles](SECURITY.md#connector-profiles).

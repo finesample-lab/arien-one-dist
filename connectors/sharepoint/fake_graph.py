@@ -79,17 +79,18 @@ def graph_permission(g, inherited):
 def view_allowed(s, site_id, drive, item_id, login):
     """SharePoint's own decision: may this login view the item?"""
     upn_of = {u["id"]: u["upn"] for u in s["users"]}
-    oid_of = {u["upn"]: u["id"] for u in s["users"]}
+    # SharePoint compares login names without regard to case.
+    oid_of = {u["upn"].lower(): u["id"] for u in s["users"]}
     groups = s["site_groups"].get(site_id, {})
     for g, _ in effective(drive, item_id):
         if login.startswith("i:0#.f|membership|"):
-            upn = login.split("|")[-1]
+            upn = login.split("|")[-1].lower()
             oid = oid_of.get(upn)
             if g.get("user") == oid or (g.get("link") == "users" and oid in g.get("users", [])):
                 return True
             if g.get("group") and oid in s["groups"].get(g["group"], []):
                 return True
-            if g.get("siteGroup") and upn in groups.get(g["siteGroup"], {}).get("members", []):
+            if g.get("siteGroup") and upn in [m.lower() for m in groups.get(g["siteGroup"], {}).get("members", [])]:
                 return True
         elif login.startswith("c:0t.c|tenant|"):
             if g.get("group") == login.split("|")[-1]:

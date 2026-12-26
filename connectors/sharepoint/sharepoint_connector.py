@@ -344,18 +344,24 @@ class Connector:
         return out
 
     def principals(self, params):
-        """Entra users with their transitive Entra groups and SharePoint site groups
-. Each user is linked to the label its files grant it."""
-        users = {}
+        """Entra users with their transitive Entra groups and SharePoint site groups.
+        Each user is keyed by their Entra object ID (Graph's `id`, the
+        `oid` claim in their tokens), which stays the same when their user principal name
+        changes, and is linked to the label its files grant it. SharePoint names site
+        group members by user principal name, so those are matched, without regard to
+        case, to the object ID."""
+        users, oid_of_upn = {}, {}
         for page in self.graph.pages("/users?$select=id,userPrincipalName"):
             for u in page.get("value", []):
-                upn = (u.get("userPrincipalName") or u["id"]).lower()
-                users[upn] = {"id": upn, "groups": set(), "identities": [f"sharepoint:user:{u['id']}"]}
+                oid = u["id"].lower()
+                users[oid] = {"id": oid, "groups": set(), "identities": [f"sharepoint:user:{u['id']}"]}
+                if u.get("userPrincipalName"):
+                    oid_of_upn[u["userPrincipalName"].lower()] = oid
         for page in self.graph.pages("/groups?$select=id"):
             for g in page.get("value", []):
-                for members in self.graph.pages(f"/groups/{g['id']}/transitiveMembers/microsoft.graph.user?$select=id,userPrincipalName"):
+                for members in self.graph.pages(f"/groups/{g['id']}/transitiveMembers/microsoft.graph.user?$select=id"):
                     for m in members.get("value", []):
-                        u = users.get((m.get("userPrincipalName") or "").lower())
+                        u = users.get(m["id"].lower())
                         if u:
                             u["groups"].add(f"entra:{g['id']}")
         for site in self.sites()[0]:
@@ -363,7 +369,7 @@ class Connector:
             for group in self.graph.call(site["web"] + "/_api/web/sitegroups", scope=scope).get("value", []):
                 members = self.graph.call(f"{site['web']}/_api/web/sitegroups/getbyid({group['Id']})/users", scope=scope).get("value", [])
                 for m in members:
-                    u = users.get((m.get("UserPrincipalName") or m.get("Email") or "").lower())
+                    u = users.get(oid_of_upn.get((m.get("UserPrincipalName") or m.get("Email") or "").lower()))
                     if u:
                         u["groups"].add(f"sp:{site['id']}:{group['Id']}")
         return {"users": [{**u, "groups": sorted(u["groups"])} for u in users.values()], "next_cursor": None, "done": True}

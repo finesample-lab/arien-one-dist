@@ -1070,6 +1070,88 @@
           }
         }
       }
+    },
+    "/v1/admin/identity/check": {
+      "post": {
+        "operationId": "check_identity",
+        "summary": "Check an identity provider token as Arien-One would: whether it is accepted, the check it failed if not, and the labels it gives the person. The token is not echoed.",
+        "tags": [
+          "operator"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, in the envelope every failure uses.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdentityCheckRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/identities/{subject}/revoke": {
+      "post": {
+        "operationId": "revoke_identity",
+        "summary": "Refuse every identity provider token and user statement issued until now for a person, on the next call on every node. Tokens the provider issues afterwards work.",
+        "tags": [
+          "operator"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, in the envelope every failure uses.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "subject",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -1430,6 +1512,13 @@
             },
             "description": "Collections not searched because their data was not loaded: the result is incomplete."
           },
+          "not_searched": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotSearched"
+            },
+            "description": "Live sources this request did not search, each with the reason: the result is\nincomplete, and says nothing about what those sources hold."
+          },
           "withheld": {
             "type": [
               "integer",
@@ -1574,6 +1663,28 @@
           "degraded"
         ]
       },
+      "NotSearched": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "description": "The live source's id."
+          },
+          "collection": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "description": "`deadline` when the budget left no time for it, `unavailable` when it failed."
+          }
+        },
+        "required": [
+          "source",
+          "collection",
+          "reason"
+        ],
+        "description": "A live source left out of a request."
+      },
       "EvidenceItem": {
         "type": "object",
         "properties": {
@@ -1714,6 +1825,13 @@
               "type": "string"
             },
             "description": "Collections not searched because their data was not loaded: the result is incomplete."
+          },
+          "not_searched": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotSearched"
+            },
+            "description": "Live sources this request did not search, each with the reason: the result is\nincomplete, and says nothing about what those sources hold."
           },
           "withheld": {
             "type": [
@@ -2830,6 +2948,25 @@
             }
           }
         }
+      },
+      "IdentityCheckRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "The access token, as a person's application would send it."
+          },
+          "mcp": {
+            "type": "boolean",
+            "description": "Check it as a token presented at `/mcp`, which must be issued for this server's MCP address.",
+            "default": false
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "description": "A provider token to check, as presented at the HTTP API, or at `/mcp` with `mcp`."
       }
     }
   },
@@ -2958,6 +3095,13 @@
       "type": "permission",
       "status": 403,
       "description": "The user statement is not valid for this agent.",
+      "retryable": false
+    },
+    {
+      "code": "user_statement_required",
+      "type": "permission",
+      "status": 403,
+      "description": "With an identity provider configured, an agent or service reads only for a person. Send that person's signed statement in `Arien-User-Statement`, or `Arien-On-Behalf-Of` with a registered delegation.",
       "retryable": false
     },
     {

@@ -118,34 +118,23 @@ restarted connector resumes from a cursor without losing or repeating items,
 `check` is implemented, reported permissions match the source's own decisions. A
 connector is listed as supported only after it passes.
 
-## Network sandbox
+## Connector isolation
 
-A connector source configured with `sandbox = true` runs in a network sandbox enforced by
-the operating system. It gets only what `network` lists, as `host:port`:
+Arien-One starts connectors in isolation by default. Declare each destination as a host and port, name the environment variables your connector needs, and list any additional files it should read.
+
+An isolated connector can't override file permissions, so its script and parent folders must be readable without owner privileges. Allow traversal of each parent folder.
 
 ```toml
 [[source]]
 id = "tickets"
 kind = "connector"
 collection = "support"
-command = ["python3", "tickets_connector.py"]
-sandbox = true
+command = ["/opt/connectors/tickets"]
 network = ["api.tickets.example:443"]
+env = ["TICKETS_API_TOKEN"]
+read_paths = ["/etc/tickets/ca.pem"]
 ```
 
-- With `network` empty the connector has no network at all.
-- Declared destinations are reached through a proxy inside Arien-One, named in the
-  connector's `HTTPS_PROXY`, `HTTP_PROXY` and `ALL_PROXY` environment variables. The proxy
-  accepts `CONNECT host:port` for declared destinations and refuses everything else, so
-  the connector's HTTP client must honour those variables. Name resolution happens in the
-  proxy; the connector cannot look names up itself.
-- A client that isn't HTTP, such as a database driver, opens a tunnel: it connects to
-  the address in `ARIEN_CONNECT_PROXY` (`127.0.0.1:<port>`), sends
-  `CONNECT host:port HTTP/1.1` and a blank line, waits for `200`, then speaks its own
-  protocol over that connection. The MySQL connector does this.
-- If the sandbox cannot be set up, the connector is not started.
-- macOS uses `sandbox-exec`. Linux uses a new network namespace (`unshare --user --net`),
-  which has no route to the proxy: on Linux only `network = []` can be enforced, and a
-  source that declares destinations is refused. Windows has no sandbox yet.
-- Only the network is restricted. The connector still has the files and environment of
-  the account Arien-One runs under.
+An empty network list gives the connector no external destinations. Use the original service hostname for TLS verification. The connector can write in its own working directory. Arien-One keeps its owner token, private data and undeclared credentials out of the connector.
+
+The [upgrade guide](UPGRADE-rc.7.1.md#connectors-run-isolated) describes the Linux and macOS requirements and the explicit opt-out. If the host blocks isolation, the connector stays stopped and the log identifies the problem.
