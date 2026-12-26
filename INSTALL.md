@@ -1,8 +1,26 @@
 # Install Arien-One
 
-Arien-One runs on Linux x86_64, Linux ARM64 and macOS on Apple silicon. The commands below put the executable and the scan model pack together in one directory. For Docker, see [Run it on your infrastructure](README.md#run-it-on-your-infrastructure).
+Arien-One runs on Linux x86_64, Linux ARM64 and macOS on Apple silicon. Installing takes about a minute. The commands below put the executable and the scan model pack together in one directory. For Docker, see [Run it on your infrastructure](README.md#run-it-on-your-infrastructure).
+
+## Quick install
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/finesample-lab/arien-one-dist/main/quick-install.sh | sh
+export PATH="$HOME/.local/bin:$PATH"
+a-one --version
+```
+
+The installer needs `curl`, Python 3 and OpenSSL. It checks every file against fineSample's signed release manifest before it installs anything, then puts `a-one` and its model pack in `~/.local/bin`.
+
+Next, follow the [laptop quickstart](README.md#try-it-on-a-laptop) to serve a folder and make your first request.
+
+**Handing this to an agent?** Give your coding agent this prompt:
+
+> Read https://raw.githubusercontent.com/finesample-lab/arien-one-dist/main/skills/arien-one-setup/SKILL.md and set up Arien-One for me.
 
 ## Verify and install rc.7.1
+
+The quick installer runs exactly these commands.
 
 Use `curl`, Python 3 and OpenSSL. These commands verify the release manifest with fineSample’s AWS KMS public key, then check the size and SHA-256 of the executable and model pack against that signed manifest. They install both files in `$HOME/.local/bin`.
 

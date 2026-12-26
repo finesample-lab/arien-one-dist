@@ -110,7 +110,16 @@ See [Security](SECURITY.md) for vulnerability reporting and how Arien-One protec
 
 ## Try it on a laptop
 
-Follow the [installation guide](INSTALL.md) to put `a-one` on your `PATH`. Builds are available for Linux x86_64, Linux ARM64 and macOS on Apple silicon.
+Install it. This takes about a minute on Linux x86_64, Linux ARM64 or macOS on Apple silicon:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/finesample-lab/arien-one-dist/main/quick-install.sh | sh
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+Or hand the whole setup to your coding agent with this prompt:
+
+> Read https://raw.githubusercontent.com/finesample-lab/arien-one-dist/main/skills/arien-one-setup/SKILL.md and set up Arien-One for me.
 
 Make a small folder with one restricted file and one open file, then serve it, saying who reads what:
 
