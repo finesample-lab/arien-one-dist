@@ -130,7 +130,7 @@ printf '# Office\n\nThe office opens at 8am on weekdays.\n' > demo/public/office
 a-one serve --folder ./demo --readers 'hr/**=group:hr' --readers 'public/**=group:everyone'
 ```
 
-In a second terminal, try the preview as the owner, then as Ada, who is in `everyone` but not in `hr`:
+Wait for `a-one is listening on`. In a second terminal, try the preview as the owner, then as Ada, who is in `everyone` but not in `hr`:
 
 ```bash
 curl -s localhost:7878/v1/ask -H "Authorization: Bearer $(cat arien-data/owner.token)" \

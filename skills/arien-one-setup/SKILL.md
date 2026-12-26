@@ -75,7 +75,7 @@ Run the server in a second terminal or in the background, and keep it running.
 a-one serve --folder ./demo --readers 'hr/**=group:hr' --readers 'public/**=group:everyone'
 ```
 
-For the demo, wait for `a-one is listening on` before asking a question. The earlier `a-one is serving` message can appear while the files are still being indexed. It keeps its state in `./arien-data` and writes the owner's token to `./arien-data/owner.token`. If port 7878 is taken, add `--listen 127.0.0.1:7979` and use that port below.
+For the demo, wait for `a-one is listening on` before asking a question. The wait is usually under half a minute. The earlier `a-one is serving` message can appear while the files are still being indexed. The server keeps its state in `./arien-data` and writes the owner's token to `./arien-data/owner.token`. If port 7878 is taken, add `--listen 127.0.0.1:7979` and use that port below.
 
 ## 5. Check that it works
 
