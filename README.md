@@ -78,7 +78,7 @@ Not everything is fast yet. At the `instant` budget, plain-language questions us
 
 ## Run it on your infrastructure
 
-[What changed in rc.7.1](release-notes/v0.1.0-rc.7.1.md) · [Upgrade an existing deployment](UPGRADE-rc.7.1.md)
+[What changed in rc.7.2](release-notes/v0.1.0-rc.7.2.md) · [Upgrade an existing deployment](UPGRADE-rc.7.1.md)
 
 This Linux x86_64 or ARM64 example uses a load balancer on the same host to terminate HTTPS. Mount the owner token from your secret store and supply a configuration file naming your sources and identity provider.
 
@@ -88,7 +88,7 @@ docker run -d -p 127.0.0.1:7878:7878 \
   -v "$PWD/owner.token:/run/secrets/owner:ro" \
   -v arien-data:/var/lib/arien \
   -v "$PWD/arien.toml:/etc/arien/arien.toml:ro" \
-  ghcr.io/finesample-lab/arien-one:v0.1.0-rc.7.1
+  ghcr.io/finesample-lab/arien-one:v0.1.0-rc.7.2
 ```
 
 `ARIEN_ALLOW_PLAIN_HTTP=1` serves plain HTTP inside the container for a load balancer in front that handles HTTPS. To serve HTTPS from the container instead, add a `[tls]` section with your certificate and key to `arien.toml` and leave the variable out.
@@ -157,16 +157,16 @@ See [LICENSE.md](LICENSE.md) for the licence terms. The open-source components a
 
 ## Verify a release download
 
-Use the [rc.7.1 installation guide](INSTALL.md#verify-and-install-rc71) to check the fineSample public key, verify the signed manifest and match the executable and scan model pack to it. The [security policy](SECURITY.md#verifying-releases) lists the key fingerprint. For older downloads, follow the [rc.6 verification instructions](https://github.com/finesample-lab/arien-one-dist/blob/v0.1.0-rc.6/INSTALL.md).
+Use the [rc.7.2 installation guide](INSTALL.md#verify-and-install-rc72) to check the fineSample public key, verify the signed manifest and match the executable and scan model pack to it. The [security policy](SECURITY.md#verifying-releases) lists the key fingerprint. For older downloads, follow the [rc.6 verification instructions](https://github.com/finesample-lab/arien-one-dist/blob/v0.1.0-rc.6/INSTALL.md).
 
 ## Verify the registry image
 
-Use the verified [release key](arien-release.pem) and the signed manifest from the same release. Confirm the manifest tag is `v0.1.0-rc.7.1` before you use its image digest. With Cosign, jq and Docker installed, run these commands from the directory containing both files.
+Use the verified [release key](arien-release.pem) and the signed manifest from the same release. Confirm the manifest tag is `v0.1.0-rc.7.2` before you use its image digest. With Cosign, jq and Docker installed, run these commands from the directory containing both files.
 
 ```sh
 (
   set -eu
-  image=$(jq -er 'select(.tag == "v0.1.0-rc.7.1") | .image.repository + "@" + .image.digest' release-manifest.json)
+  image=$(jq -er 'select(.tag == "v0.1.0-rc.7.2") | .image.repository + "@" + .image.digest' release-manifest.json)
   cosign verify --key arien-release.pem "$image"
   docker pull "$image"
 )

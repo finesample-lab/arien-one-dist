@@ -18,18 +18,18 @@ Next, follow the [laptop quickstart](README.md#try-it-on-a-laptop) to serve a fo
 
 > Read https://raw.githubusercontent.com/finesample-lab/arien-one-dist/main/skills/arien-one-setup/SKILL.md and set up Arien-One for me.
 
-## Verify and install rc.7.1
+## Verify and install rc.7.2
 
 The quick installer runs exactly these commands.
 
 Use `curl`, Python 3 and OpenSSL. These commands verify the release manifest with fineSample’s AWS KMS public key, then check the size and SHA-256 of the executable and model pack against that signed manifest. They install both files in `$HOME/.local/bin`.
 
-Before you start, compare the SHA-256 of the PEM file below with the fingerprint in fineSample’s independent DNS TXT record (`dig +short TXT _arien-release-key.finesample.com`). For rc.7.1 it is `ded9b6180eb00c5fe60edbe936e207ccc703e3b765526f48c7e83f586c20fa11`. Stop if they differ. For releases through rc.6, use the [rc.6 verification instructions](https://github.com/finesample-lab/arien-one-dist/blob/v0.1.0-rc.6/INSTALL.md).
+Before you start, compare the SHA-256 of the PEM file below with the fingerprint in fineSample’s independent DNS TXT record (`dig +short TXT _arien-release-key.finesample.com`). For rc.7.2 it is `ded9b6180eb00c5fe60edbe936e207ccc703e3b765526f48c7e83f586c20fa11`. Stop if they differ. For releases through rc.6, use the [rc.6 verification instructions](https://github.com/finesample-lab/arien-one-dist/blob/v0.1.0-rc.6/INSTALL.md).
 
 ```sh
 (
   set -eu
-  tag=v0.1.0-rc.7.1
+  tag=v0.1.0-rc.7.2
   release="https://github.com/finesample-lab/arien-one-dist/releases/download/$tag"
   case "$(uname -s)-$(uname -m)" in
     Linux-x86_64)  binary=a-one-linux-amd64 ;;
@@ -142,7 +142,7 @@ docker run -d -p 7878:7878 \
   -e ARIEN_ALLOW_PLAIN_HTTP=1 \
   -v arien-data:/var/lib/arien \
   -v "$PWD/arien.toml:/etc/arien/arien.toml:ro" \
-  ghcr.io/finesample-lab/arien-one:v0.1.0-rc.7.1
+  ghcr.io/finesample-lab/arien-one:v0.1.0-rc.7.2
 ```
 
 On a host without AppArmor, such as Amazon Linux, Fedora or Red Hat Enterprise Linux, leave out `--security-opt apparmor=arien-connector`.

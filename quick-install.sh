@@ -1,14 +1,14 @@
 #!/bin/sh
-# Arien-One quick install: v0.1.0-rc.7.1 for Linux (x86_64, ARM64) and macOS on Apple silicon.
+# Arien-One quick install: v0.1.0-rc.7.2 for Linux (x86_64, ARM64) and macOS on Apple silicon.
 #
 # It downloads the release, checks fineSample's signed release manifest with the release key below,
 # checks the executable and the model pack against that manifest, and installs both in ~/.local/bin.
 # It needs curl, Python 3 and OpenSSL. Nothing is installed if a check fails.
-# These are the same commands as "Verify and install rc.7.1" in INSTALL.md.
+# These are the same commands as "Verify and install rc.7.2" in INSTALL.md.
 set -e
 (
   set -eu
-  tag=v0.1.0-rc.7.1
+  tag=v0.1.0-rc.7.2
   release="https://github.com/finesample-lab/arien-one-dist/releases/download/$tag"
   case "$(uname -s)-$(uname -m)" in
     Linux-x86_64)  binary=a-one-linux-amd64 ;;
@@ -81,7 +81,7 @@ LAUNCHER
   fi
 )
 
-echo "Arien-One v0.1.0-rc.7.1 is installed in $HOME/.local/bin"
+echo "Arien-One v0.1.0-rc.7.2 is installed in $HOME/.local/bin"
 case ":$PATH:" in
   *":$HOME/.local/bin:"*) ;;
   *) echo "Add it to your path:  export PATH=\"\$HOME/.local/bin:\$PATH\"" ;;

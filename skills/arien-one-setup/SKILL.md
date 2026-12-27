@@ -1,6 +1,6 @@
 ---
 name: arien-one-setup
-description: Install Arien-One v0.1.0-rc.7.1 on Linux or an Apple silicon Mac, serve a folder of documents with per-person permissions, and confirm that two people asking the same question get different results. Use when someone asks to install, set up, try or evaluate Arien-One, or wants their documents searchable by an agent with permissions.
+description: Install Arien-One v0.1.0-rc.7.2 on Linux or an Apple silicon Mac, serve a folder of documents with per-person permissions, and confirm that two people asking the same question get different results. Use when someone asks to install, set up, try or evaluate Arien-One, or wants their documents searchable by an agent with permissions.
 ---
 
 # Set up Arien-One
@@ -42,7 +42,7 @@ export PATH="$HOME/.local/bin:$PATH"
 a-one --version
 ```
 
-Expect `Verified OK` from the installer and `a-one v0.1.0-rc.7.1` from the last command. The files go in `~/.local/bin`. Offer to add the `export PATH` line to the person's shell profile, and ask before you edit it.
+Expect `Verified OK` from the installer and `a-one v0.1.0-rc.7.2` from the last command. The files go in `~/.local/bin`. Offer to add the `export PATH` line to the person's shell profile, and ask before you edit it.
 
 ## 3. Choose what to serve
 
